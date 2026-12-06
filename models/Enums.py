@@ -27,6 +27,7 @@ class ApplicationStatus(str, Enum):
 
 
 class HomeworkSubmissionFormat(str, Enum):
+    code = "code"
     files = "files"
     text = "text"
     video = "video"
