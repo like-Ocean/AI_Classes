@@ -6,6 +6,8 @@ from starlette import status
 from models import User, Module, Material, MaterialFile
 from schemas.course import MaterialCreateRequest, MaterialUpdateRequest
 from service.course_service import check_course_access
+from service.homework_service import create_homework_assignment
+from schemas.homework import HomeworkCreateRequest
 from helpers.files.files_helper import (
     get_files, get_material, load_material_files_with_relations,
     process_files, update_material_content
@@ -29,7 +31,7 @@ async def _normalize_material_positions(module_id: int, db: AsyncSession) -> Non
 async def create_material(
     course_id: int, module_id: int,
     data: MaterialCreateRequest,
-    user: User, db: AsyncSession
+    user: User, db: AsyncSession, homework: HomeworkCreateRequest | None = None
 ):
     await check_course_access(course_id, user, db)
     result = await db.execute(
@@ -55,8 +57,20 @@ async def create_material(
     )
 
     db.add(material)
-    await db.commit()
-    await db.refresh(material)
+    await db.flush()
+    if homework:
+        await create_homework_assignment(
+            course_id=course_id,
+            module_id=module_id,
+            material_id=material.id,
+            user=user,
+            db=db,
+            description=homework.description,
+            allowed_formats=homework.allowed_formats,
+            deadline=homework.deadline,
+            code_config=homework.code_config,
+            commit=False,
+        )
 
     await _normalize_material_positions(module_id, db)
 

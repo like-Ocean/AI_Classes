@@ -1,0 +1,52 @@
+name: lotos-code-homework
+x-hardened: &hardened
+  user: "1000:1000"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  init: true
+  restart: unless-stopped
+
+services:
+  runner:
+    <<: *hardened
+    build:
+      context: .
+      target: runner
+    environment:
+      - RUNNER_PROFILES
+    network_mode: none
+    volumes:
+      - runner_socket:/run/homework
+    healthcheck:
+      test: ["CMD", "test", "-S", "/run/homework/runner.sock"]
+      interval: 2s
+      timeout: 1s
+      retries: 5
+    cpus: 1
+    mem_limit: 384m
+    memswap_limit: 384m
+    pids_limit: 64
+
+  runner-relay:
+    <<: *hardened
+    build:
+      context: .
+      target: relay
+    depends_on:
+      runner:
+        condition: service_healthy
+    volumes:
+      - runner_socket:/run/homework:ro
+    ports:
+      - "127.0.0.1:18102:18102"
+    networks:
+      default:
+        aliases: [runner]
+    cpus: 0.5
+    mem_limit: 96m
+    memswap_limit: 96m
+    pids_limit: 32
+
+volumes:
+  runner_socket:

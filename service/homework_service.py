@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 from math import ceil
@@ -7,7 +7,7 @@ from sqlalchemy.orm import selectinload
 from fastapi import HTTPException, status, UploadFile
 from models import (
     User, HomeworkAssignment, HomeworkSubmission,
-    HomeworkSubmissionFile, LessonProgress,
+    HomeworkSubmissionFile,
 )
 from models.Enums import (
     HomeworkSubmissionFormat, HomeworkSubmissionStatus,
@@ -20,24 +20,31 @@ from helpers.teacher.homework_helper import (
     mark_material_completed_by_homework
 )
 from helpers.students.access_helper import require_course_enrollment
-from helpers.students.progress_helper import update_course_progress_record
 from service.file_service import save_file
+from service.code_homework_service import runtimes
+from schemas.code_homework import CodeHomework, PublicCodeHomework
 
 
 async def create_homework_assignment(
     course_id: int, module_id: int,
     material_id: int, description: str,
     allowed_formats: List[HomeworkSubmissionFormat],
-    deadline: datetime, user: User, db: AsyncSession,
+    deadline: datetime, user: User, db: AsyncSession, code_config: CodeHomework | None = None, commit: bool = True,
 ) -> HomeworkAssignment:
     await check_course_access(course_id, user, db)
     await get_material_for_context(course_id, module_id, material_id, db)
 
     # Приводим deadline к naive datetime (убираем timezone), т.к. колонка в БД — TIMESTAMP WITHOUT TIME ZONE
     if deadline.tzinfo is not None:
+        if code_config:
+            deadline = deadline.astimezone(timezone.utc)
         deadline = deadline.replace(tzinfo=None)
 
+    if code_config and code_config.runtime not in await runtimes():
+        raise HTTPException(422, "Выбранная версия или профиль недоступны.")
+
     assignment = HomeworkAssignment(
+        code_config=code_config.model_dump() if code_config else None,
         course_id=course_id,
         module_id=module_id,
         material_id=material_id,
@@ -48,8 +55,9 @@ async def create_homework_assignment(
     )
 
     db.add(assignment)
-    await db.commit()
-    await db.refresh(assignment)
+    if commit:
+        await db.commit()
+        await db.refresh(assignment)
     return assignment
 
 
@@ -166,6 +174,7 @@ async def list_material_homework_for_student(
                 "material_id": assignment.material_id,
                 "created_by": assignment.created_by,
                 "description": assignment.description,
+                "code_config": PublicCodeHomework.model_validate(assignment.code_config) if assignment.code_config else None,
                 "allowed_formats": assignment.allowed_formats,
                 "deadline": assignment.deadline,
                 "created_at": assignment.created_at,
