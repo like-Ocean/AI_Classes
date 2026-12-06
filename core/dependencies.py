@@ -96,13 +96,3 @@ async def get_current_admin(
     )
 
     return current_user
-
-
-async def get_current_student(
-    current_user: Annotated[User, Depends(get_current_user)],
-    db: Annotated[AsyncSession, Depends(get_db)],
-) -> User:
-    await _ensure_user_has_role(
-        current_user, [RoleType.student], db, "Требуется роль ученика"
-    )
-    return current_user

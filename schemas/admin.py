@@ -1,14 +1,8 @@
 from pydantic import BaseModel, EmailStr, Field
-from typing import Annotated, Optional, List
-from pydantic import StringConstraints
+from typing import Optional, List
 from datetime import datetime
 from models.Enums import RoleType
 from schemas.base import ORMModel, PaginationMeta
-
-
-DocumentGroupName = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
-]
 
 
 class CreateUserRequest(BaseModel):
@@ -18,7 +12,6 @@ class CreateUserRequest(BaseModel):
     last_name: str = Field(..., min_length=1, max_length=100)
     patronymic: Optional[str] = Field(None, max_length=100)
     group_name: Optional[str] = Field(None, max_length=100)
-    document_group_name: DocumentGroupName | None = None
     role: RoleType = Field(..., description="Роль пользователя")
 
 
@@ -27,7 +20,6 @@ class UpdateUserRequest(BaseModel):
     last_name: Optional[str] = Field(None, min_length=1, max_length=100)
     patronymic: Optional[str] = Field(None, max_length=100)
     group_name: Optional[str] = Field(None, max_length=100)
-    document_group_name: DocumentGroupName | None = None
     role: Optional[RoleType] = None
 
 
@@ -38,7 +30,6 @@ class UserListResponse(ORMModel):
     last_name: str
     patronymic: Optional[str]
     group_name: Optional[str]
-    document_group_name: Optional[str]
     role_id: int
     created_at: datetime
 

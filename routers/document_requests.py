@@ -5,7 +5,7 @@ from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.database import get_db
-from core.dependencies import get_current_admin, get_current_student
+from core.dependencies import get_current_admin, get_current_user
 from helpers.files.document_pdf import attachment, document_form, read_pdf
 from models import User
 from schemas.document_request import (
@@ -29,7 +29,7 @@ router = APIRouter(
 )
 Db = Annotated[AsyncSession, Depends(get_db)]
 Admin = Annotated[User, Depends(get_current_admin)]
-Student = Annotated[User, Depends(get_current_student)]
+AuthenticatedUser = Annotated[User, Depends(get_current_user)]
 Page = Annotated[int, Query(ge=1)]
 PageSize = Annotated[int, Query(ge=1, le=100)]
 
@@ -112,16 +112,18 @@ async def response_file(request_id: int, student_id: int, db: Db, admin: Admin):
 
 
 @router.get("/mine", response_model=DocumentPage[AssignedRequest])
-async def mine(db: Db, student: Student, page: Page = 1, page_size: PageSize = 10):
+async def mine(
+    db: Db, user: AuthenticatedUser, page: Page = 1, page_size: PageSize = 10
+):
     return await documents.paginate(
-        db, documents.request_list(student.id), page, page_size
+        db, documents.request_list(user.id), page, page_size
     )
 
 
 @router.get("/mine/{request_id}/template", response_class=Response)
-async def template(request_id: int, db: Db, student: Student):
+async def template(request_id: int, db: Db, user: AuthenticatedUser):
     return attachment(
-        await documents.assigned_template(db, request_id, student.id),
+        await documents.assigned_template(db, request_id, user.id),
         f"template-{request_id}",
     )
 
@@ -129,9 +131,9 @@ async def template(request_id: int, db: Db, student: Student):
 @router.put(
     "/mine/{request_id}/response", status_code=204, openapi_extra=upload_contract()
 )
-async def submit(request_id: int, request: Request, db: Db, student: Student):
-    """Upload or replace the signed-in student's PDF in the multipart file field."""
-    await documents.check_assignment(db, request_id, student.id)
+async def submit(request_id: int, request: Request, db: Db, user: AuthenticatedUser):
+    """Upload or replace the signed-in user's PDF in the multipart file field."""
+    await documents.check_assignment(db, request_id, user.id)
     async with document_form(request) as form:
         pdf = await read_pdf(form)
-    await documents.submit(db, request_id, student.id, pdf)
+    await documents.submit(db, request_id, user.id, pdf)

@@ -2,28 +2,21 @@ from fastapi import HTTPException
 from sqlalchemy import func, insert, literal, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models import Role, User
+from models import User
 from models.document_request import DocumentRecipient as Recipient
 from models.document_request import DocumentRequest as Document
-from models.Enums import RoleType
 from schemas.document_request import PublishDetails
 
 
-def students(*columns):
-    return (
-        select(*columns)
-        .select_from(User)
-        .join(Role)
-        .where(Role.name == RoleType.student)
-    )
+profile_group = func.nullif(func.btrim(User.group_name), "")
 
 
 async def available_groups(db):
     query = (
-        students(User.document_group_name)
-        .where(func.trim(User.document_group_name) != "")
+        select(profile_group)
+        .where(profile_group.is_not(None))
         .distinct()
-        .order_by(User.document_group_name)
+        .order_by(profile_group)
     )
     return (await db.scalars(query)).all()
 
@@ -39,16 +32,16 @@ async def publish(
     )
     db.add(document)
     await db.flush()
-    audience = students(literal(document.id), User.id, User.document_group_name)
+    audience = select(literal(document.id), User.id, profile_group)
     if details.audience == "groups":
-        audience = audience.where(User.document_group_name.in_(details.groups))
+        audience = audience.where(profile_group.in_(details.groups))
     result = await db.execute(
         insert(Recipient.__table__).from_select(
             ["request_id", "student_id", "group_name"], audience
         )
     )
     if result.rowcount == 0:
-        raise HTTPException(422, "В выбранной аудитории нет учеников")
+        raise HTTPException(422, "В выбранной аудитории нет пользователей")
     if details.groups:
         included = await db.scalars(
             select(Recipient.group_name)
