@@ -1,27 +1,10 @@
 import datetime
 from uuid import uuid4
-from typing import TYPE_CHECKING, List
+from typing import List
 from sqlalchemy import String, DateTime, ForeignKey, text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 from core.database import Base
-
-
-if TYPE_CHECKING:
-    from models import (
-        Comment,
-        CommentReaction,
-        Course,
-        CourseApplication,
-        CourseEditor,
-        CourseEnrollment,
-        CourseProgress,
-        HomeworkAssignment,
-        HomeworkSubmission,
-        LessonProgress,
-        RefreshToken,
-        Role,
-    )
 
 
 class User(Base):
@@ -35,8 +18,6 @@ class User(Base):
     last_name: Mapped[str] = mapped_column(String(100), nullable=False)
     patronymic: Mapped[str | None] = mapped_column(String(100))
     group_name: Mapped[str | None] = mapped_column(String(100))
-
-    document_group_name: Mapped[str | None] = mapped_column(String(100), index=True)
 
     role_id: Mapped[int] = mapped_column(ForeignKey("roles.id", ondelete="RESTRICT"), nullable=False)
     role: Mapped["Role"] = relationship("Role", back_populates="users")

@@ -19,14 +19,16 @@ class PublishDetails(BaseModel):
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)
     ]
     audience: Literal["all", "groups"]
-    groups: list[Annotated[str, StringConstraints(min_length=1, max_length=100)]] = (
-        Field(default_factory=list, max_length=200)
-    )
+    groups: list[
+        Annotated[
+            str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+        ]
+    ] = Field(default_factory=list, max_length=200)
 
     @model_validator(mode="after")
     def validate_audience(self):
         if (self.audience == "groups") != bool(self.groups):
-            raise ValueError("Выберите всех учеников или хотя бы одну группу")
+            raise ValueError("Выберите всех пользователей или хотя бы одну группу")
         return self
 
 
