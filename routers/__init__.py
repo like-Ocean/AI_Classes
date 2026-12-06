@@ -1,3 +1,4 @@
+from .document_requests import router as document_router
 from .auth import auth_route
 from .user import user_route
 from .admin import admin_route
@@ -8,6 +9,7 @@ from .AI import ai_route
 from .public import public_route
 
 routes = [
+    document_router,
     auth_route.auth_router,
     user_route.user_router,
     admin_route.admin_router,
@@ -15,5 +17,5 @@ routes = [
     crud_test_route.test_router,
     student_route.student_router,
     ai_route.ai_router,
-    public_route.public_router
+    public_route.public_router,
 ]
