@@ -1,10 +1,15 @@
-from typing import List, Optional
+from typing import TYPE_CHECKING, List, Optional
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import Integer, Text, ForeignKey
 from sqlalchemy import Enum as SAEnum
 from core.database import Base
 from .Enums import QuestionType
+
+
+if TYPE_CHECKING:
+    from .AnswerOption import AnswerOption
+    from .Test import Test
 
 
 class Question(Base):
@@ -22,5 +27,6 @@ class Question(Base):
     options: Mapped[List["AnswerOption"]] = relationship(
         "AnswerOption",
         back_populates="question",
+        order_by="AnswerOption.id",
         cascade="all, delete-orphan"
     )
