@@ -1,3 +1,4 @@
+from typing import Annotated
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,7 +13,7 @@ security = HTTPBearer()
 
 async def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ) -> User:
     token = credentials.credentials
     payload = decode_token(token)
@@ -43,9 +44,7 @@ async def get_current_user(
             detail="Invalid authentication credentials",
         )
 
-    result = await db.execute(
-        select(User).where(User.id == user_id)
-    )
+    result = await db.execute(select(User).where(User.id == user_id))
     user = result.scalar_one_or_none()
 
     if user is None:
@@ -58,12 +57,12 @@ async def get_current_user(
 
 
 async def _ensure_user_has_role(
-    current_user: User, allowed_roles: list[RoleType],
-    db: AsyncSession, error_detail: str
+    current_user: User,
+    allowed_roles: list[RoleType],
+    db: AsyncSession,
+    error_detail: str,
 ):
-    result = await db.execute(
-        select(Role).where(Role.id == current_user.role_id)
-    )
+    result = await db.execute(select(Role).where(Role.id == current_user.role_id))
     role = result.scalar_one_or_none()
 
     if not role or role.name not in allowed_roles:
@@ -74,28 +73,36 @@ async def _ensure_user_has_role(
 
 
 async def get_current_teacher(
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+    current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> User:
     await _ensure_user_has_role(
         current_user=current_user,
         allowed_roles=[RoleType.teacher, RoleType.admin],
         db=db,
-        error_detail="Access denied. Teacher or admin role required."
+        error_detail="Access denied. Teacher or admin role required.",
     )
 
     return current_user
 
 
 async def get_current_admin(
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+    current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> User:
     await _ensure_user_has_role(
         current_user=current_user,
         allowed_roles=[RoleType.admin],
         db=db,
-        error_detail="Access denied. Admin role required."
+        error_detail="Access denied. Admin role required.",
     )
 
+    return current_user
+
+
+async def get_current_student(
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> User:
+    await _ensure_user_has_role(
+        current_user, [RoleType.student], db, "Требуется роль ученика"
+    )
     return current_user

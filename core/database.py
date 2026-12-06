@@ -5,10 +5,11 @@ from core.config import settings
 engine = create_async_engine(
     settings.DATABASE_URL,
     echo=settings.DEBUG,
+    hide_parameters=True,  # SQL logs must not include private document contents.
     pool_size=20,
     max_overflow=10,
     pool_pre_ping=True,
-    future=True
+    future=True,
 )
 
 Base = declarative_base()
@@ -18,7 +19,7 @@ AsyncSessionLocal = async_sessionmaker(
     class_=AsyncSession,
     expire_on_commit=False,
     autoflush=False,
-    autocommit=False
+    autocommit=False,
 )
 
 
