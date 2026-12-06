@@ -179,7 +179,7 @@ async def get_course_detail(course_id: int, user: User, db: AsyncSession):
 async def get_material_detail_for_teacher(
     course_id: int, module_id: int, material_id: int, user: User, db: AsyncSession
 ):
-    await check_course_access(course_id, user, db)
+    await check_course_access(course_id, user, db, allow_admin=True)
     result = await db.execute(
         select(Material)
         .options(
