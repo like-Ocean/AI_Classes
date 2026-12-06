@@ -70,7 +70,12 @@ class QuestionCreateRequest(BaseModel):
     )
 
 
+class ExistingAnswerOption(AnswerOptionCreate):
+    id: int = Field(gt=0)
+
+
 class QuestionUpdateRequest(BaseModel):
+    option_updates: list[ExistingAnswerOption] | None = None
     text: Optional[str] = Field(None, min_length=1)
     type: Optional[QuestionType] = None
     position: Optional[int] = Field(None, ge=1)

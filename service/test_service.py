@@ -269,6 +269,7 @@ async def update_question(
     await check_course_access(course_id, user, db)
     result = await db.execute(
         select(Question)
+        .with_for_update(of=Question)
         .options(selectinload(Question.options))
         .join(Test)
         .join(Material)
@@ -290,7 +291,28 @@ async def update_question(
             detail="Question not found"
         )
 
-    if data.type is not None and data.type == QuestionType.single:
+    if data.option_updates is not None:
+        changes = {option.id: option for option in data.option_updates}
+        if len(changes) != len(data.option_updates) or changes.keys() != {
+            opt.id for opt in question.options
+        }:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Answer options have changed. Reload the question before editing.",
+            )
+        correct_count = sum(option.is_correct for option in changes.values())
+        effective_type = data.type or question.type
+        if (effective_type == QuestionType.single and correct_count != 1) or (
+            effective_type == QuestionType.multiple and correct_count < 1
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Select the correct answer(s) for this question type.",
+            )
+        for option in question.options:
+            option.content = changes[option.id].content
+            option.is_correct = changes[option.id].is_correct
+    elif data.type is not None and data.type == QuestionType.single:
         correct_count = sum(1 for opt in question.options if opt.is_correct)
         if correct_count > 1:
             raise HTTPException(

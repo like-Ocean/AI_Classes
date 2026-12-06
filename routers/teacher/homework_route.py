@@ -1,11 +1,11 @@
-from typing import List, Optional
+from typing import Annotated, List, Optional
 from fastapi import APIRouter, Depends, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from core.database import get_db
 from core.dependencies import get_current_teacher
 from models import User
 from schemas.homework import (
-    HomeworkCreateRequest, HomeworkResponse,
+    HomeworkCreateRequest, HomeworkDescriptionUpdate, HomeworkResponse,
     HomeworkSubmissionResponse, HomeworkReviewRequest,
     PaginatedHomeworkSubmissionsResponse,
 )
@@ -38,10 +38,35 @@ async def create_homework_assignment(
     )
 
 
+@teacher_homework_router.patch(
+    "/courses/{course_id}/modules/{module_id}/materials/{material_id}/homework/{assignment_id}",
+    response_model=HomeworkResponse,
+    summary="Edit homework description",
+)
+async def update_homework_description(
+    course_id: int,
+    module_id: int,
+    material_id: int,
+    assignment_id: int,
+    data: HomeworkDescriptionUpdate,
+    current_teacher: Annotated[User, Depends(get_current_teacher)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+):
+    return await homework_service.update_homework_description(
+        course_id,
+        module_id,
+        material_id,
+        assignment_id,
+        data.description,
+        current_teacher,
+        db,
+    )
+
+
 @teacher_homework_router.get(
     "/courses/{course_id}/modules/{module_id}/materials/{material_id}/homework",
     response_model=List[HomeworkResponse],
-    summary="List homework assignments for material"
+    summary="List homework assignments for material",
 )
 async def list_homework_assignments_for_teacher(
     course_id: int, module_id: int, material_id: int,

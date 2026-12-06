@@ -10,9 +10,13 @@ from schemas.base import ORMModel, PaginationMeta
 
 
 class HomeworkCreateRequest(BaseModel):
-    description: str = Field(..., min_length=1, max_length=5000)
+    description: str = Field(..., min_length=1, max_length=5000, pattern=r"\S")
     allowed_formats: List[HomeworkSubmissionFormat] = Field(..., min_length=1)
     deadline: datetime
+
+
+class HomeworkDescriptionUpdate(BaseModel):
+    description: str = Field(..., min_length=1, max_length=5000, pattern=r"\S")
 
 
 class HomeworkResponse(ORMModel):

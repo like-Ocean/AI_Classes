@@ -34,3 +34,5 @@ Backend API образовательной платформы на FastAPI с и
 - **AI интеграция**: LiteLLM
 - **Транскрипция**: Whisper / faster-whisper
 - **Chunking**: Chonkie (semantic text splitting)
+
+Инструкция по публикации интерактивных материалов — [изолированный проигрыватель H5P](h5p-player/README.md).

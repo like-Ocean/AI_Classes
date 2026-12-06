@@ -1,7 +1,14 @@
-from typing import List, Optional
+from typing import TYPE_CHECKING, List, Optional
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import Integer, String, ForeignKey, Boolean, text
 from core.database import Base
+
+
+if TYPE_CHECKING:
+    from .Comment import Comment
+    from .Material import Material
+    from .Question import Question
+    from .TestAttempt import TestAttempt
 
 
 class Test(Base):
@@ -33,6 +40,7 @@ class Test(Base):
     questions: Mapped[List["Question"]] = relationship(
         "Question",
         back_populates="test",
+        order_by="(Question.position, Question.id)",
         cascade="all, delete-orphan"
     )
     attempts: Mapped[List["TestAttempt"]] = relationship(
