@@ -14,7 +14,7 @@ async def create_module(
     course_id: int, data: ModuleCreateRequest,
     user: User, db: AsyncSession
 ):
-    await check_course_access(course_id, user, db)
+    await check_course_access(course_id, user, db, allow_admin=True)
     module = Module(
         course_id=course_id,
         title=data.title,
@@ -29,7 +29,7 @@ async def create_module(
 
 
 async def get_module_detail(course_id: int, module_id: int, user: User, db: AsyncSession):
-    await check_course_access(course_id, user, db)
+    await check_course_access(course_id, user, db, allow_admin=True)
     result = await db.execute(
         select(Module)
         .options(
@@ -57,7 +57,7 @@ async def update_module(
     course_id: int, module_id: int, data: ModuleUpdateRequest,
     user: User, db: AsyncSession
 ):
-    await check_course_access(course_id, user, db)
+    await check_course_access(course_id, user, db, allow_admin=True)
     result = await db.execute(
         select(Module).where(
             and_(Module.id == module_id, Module.course_id == course_id)

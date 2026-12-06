@@ -92,7 +92,7 @@ async def update_homework_description(
 async def list_material_homework_for_teacher(
     course_id: int, module_id: int, material_id: int, user: User, db: AsyncSession
 ) -> List[HomeworkAssignment]:
-    await check_course_access(course_id, user, db)
+    await check_course_access(course_id, user, db, allow_admin=True)
     await get_material_for_context(course_id, module_id, material_id, db)
 
     result = await db.execute(
