@@ -1,0 +1,10 @@
+{
+  "name": "lotos-homework-runner",
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "quickjs-emscripten": "0.32.0",
+    "quickjs-previous": "npm:quickjs-emscripten@0.31.0",
+    "wasmoon": "1.16.0"
+  }
+}

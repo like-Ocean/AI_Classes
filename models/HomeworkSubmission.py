@@ -1,8 +1,12 @@
 from datetime import datetime
-from typing import Optional, List
-from sqlalchemy import Integer, Text, DateTime, ForeignKey, UniqueConstraint, String, text
+from typing import TYPE_CHECKING, Optional, List
+from sqlalchemy import JSON, Integer, Text, DateTime, ForeignKey, UniqueConstraint, String, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from core.database import Base
+
+
+if TYPE_CHECKING:
+    from models import HomeworkAssignment, HomeworkSubmissionFile, User
 
 
 class HomeworkSubmission(Base):
@@ -19,6 +23,7 @@ class HomeworkSubmission(Base):
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
     text_answer: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    code_results: Mapped[list | None] = mapped_column(JSON, nullable=True)
     status: Mapped[str] = mapped_column(String(32), server_default=text("'pending_review'"), nullable=False)
     review_result: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
     review_comment: Mapped[Optional[str]] = mapped_column(Text, nullable=True)

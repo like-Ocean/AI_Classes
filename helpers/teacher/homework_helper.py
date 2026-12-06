@@ -1,5 +1,4 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from math import ceil
 from sqlalchemy import select, and_
 from fastapi import HTTPException, status, UploadFile
 from models import (
@@ -79,6 +78,7 @@ def _serialize_submission(submission: HomeworkSubmission) -> dict:
         "full_name": _build_full_name(student) if student else None,
         "group_name": student.group_name if student else None,
         "text_answer": submission.text_answer,
+        "code_results": submission.code_results,
         "status": submission.status,
         "review_result": submission.review_result,
         "review_comment": submission.review_comment,

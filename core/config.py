@@ -42,6 +42,8 @@ class Settings(BaseSettings):
         ".zip", ".rar"
     ]
 
+    CODE_RUNNER_URL: str | None = None
+
     # AI Service (DeepSeek через LiteLLM)
     # Timeweb Cloud AI (OpenAI-compatible)
     TIMEWEB_AGENT_ACCESS_ID: str  # agent_access_id

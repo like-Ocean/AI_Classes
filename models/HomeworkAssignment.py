@@ -1,8 +1,12 @@
 from datetime import datetime
-from typing import List
+from typing import TYPE_CHECKING, List
 from sqlalchemy import Integer, Text, DateTime, ForeignKey, JSON, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from core.database import Base
+
+
+if TYPE_CHECKING:
+    from models import HomeworkSubmission, Material
 
 
 class HomeworkAssignment(Base):
@@ -26,6 +30,7 @@ class HomeworkAssignment(Base):
     )
     description: Mapped[str] = mapped_column(Text, nullable=False)
     allowed_formats: Mapped[list[str]] = mapped_column(JSON, nullable=False)
+    code_config: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     deadline: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=text("NOW()"), nullable=False

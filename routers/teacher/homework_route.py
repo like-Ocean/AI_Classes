@@ -10,10 +10,43 @@ from schemas.homework import (
     PaginatedHomeworkSubmissionsResponse,
 )
 from models.Enums import HomeworkSubmissionStatus, HomeworkReviewResult
-from service import homework_service
+from service import homework_service, code_homework_service
+from schemas.code_homework import Runtime
+from schemas.homework import CodeLessonCreate
+from schemas.course import MaterialCreateRequest
+from models.Enums import MaterialType
+from service.material_service import create_material
 
 
 teacher_homework_router = APIRouter(tags=["Teacher / ДЗ"])
+
+
+@teacher_homework_router.get("/code-homework/runtimes", response_model=list[Runtime])
+async def list_code_runtimes(current_teacher: User = Depends(get_current_teacher)):
+    return await code_homework_service.runtimes()
+
+
+@teacher_homework_router.post(
+    "/courses/{course_id}/modules/{module_id}/code-homework", status_code=201
+)
+async def create_code_lesson(
+    course_id: int,
+    module_id: int,
+    data: CodeLessonCreate,
+    current_teacher: User = Depends(get_current_teacher),
+    db: AsyncSession = Depends(get_db),
+):
+    material = await create_material(
+        course_id,
+        module_id,
+        MaterialCreateRequest(
+            type=MaterialType.text, title=data.title, position=data.position
+        ),
+        current_teacher,
+        db,
+        homework=HomeworkCreateRequest.model_validate(data.model_dump()),
+    )
+    return {"material_id": material.id}
 
 
 @teacher_homework_router.post(
@@ -33,7 +66,7 @@ async def create_homework_assignment(
         material_id=material_id,
         description=data.description,
         allowed_formats=data.allowed_formats,
-        deadline=data.deadline,
+        deadline=data.deadline, code_config=data.code_config,
         user=current_teacher, db=db
     )
 

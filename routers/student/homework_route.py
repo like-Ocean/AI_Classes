@@ -5,7 +5,9 @@ from core.database import get_db
 from core.dependencies import get_current_user
 from models import User
 from schemas.homework import HomeworkStudentItemResponse, HomeworkSubmissionResponse
-from service import homework_service
+from service import homework_service, code_homework_service
+from schemas.code_homework import CaseResult, Solution
+from typing import Literal
 
 
 student_homework_router = APIRouter(tags=["Student / ДЗ"])
@@ -26,6 +28,33 @@ async def list_homework_assignments_for_student(
         course_id=course_id, module_id=module_id,
         material_id=material_id,
         user=current_user, db=db
+    )
+
+
+@student_homework_router.post(
+    "/my-courses/{course_id}/modules/{module_id}/materials/{material_id}/homework/{assignment_id}/code/{action}",
+    response_model=list[CaseResult],
+    response_model_exclude_none=True,
+)
+async def check_code_solution(
+    course_id: int,
+    module_id: int,
+    material_id: int,
+    assignment_id: int,
+    action: Literal["run", "submit"],
+    solution: Solution,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return await code_homework_service.check_solution(
+        course_id,
+        module_id,
+        material_id,
+        assignment_id,
+        solution.source,
+        action == "submit",
+        current_user,
+        db,
     )
 
 
@@ -61,6 +90,7 @@ async def submit_homework(
         "review_comment": submission.review_comment,
         "reviewed_by": submission.reviewed_by,
         "reviewed_at": submission.reviewed_at,
+        "code_results": submission.code_results,
         "submitted_at": submission.submitted_at,
         "updated_at": submission.updated_at,
         "files": [sf.file for sf in submission.files]
@@ -94,6 +124,7 @@ async def get_my_submission(
         "review_comment": submission.review_comment,
         "reviewed_by": submission.reviewed_by,
         "reviewed_at": submission.reviewed_at,
+        "code_results": submission.code_results,
         "submitted_at": submission.submitted_at,
         "updated_at": submission.updated_at,
         "files": [sf.file for sf in submission.files]
