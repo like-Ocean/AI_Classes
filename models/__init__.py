@@ -23,3 +23,4 @@ from .CommentReaction import CommentReaction
 from .HomeworkAssignment import HomeworkAssignment
 from .HomeworkSubmission import HomeworkSubmission
 from .HomeworkSubmissionFile import HomeworkSubmissionFile
+from .document_request import DocumentRequest, DocumentRecipient
