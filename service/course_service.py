@@ -8,6 +8,7 @@ from models import (
     Course,
     Material,
     CourseEditor,
+    Role,
     User,
     Module,
     MaterialFile,
@@ -19,6 +20,7 @@ from models import (
     HomeworkAssignment,
     HomeworkSubmission,
 )
+from models.Enums import RoleType
 from helpers.general.common_helper import _build_full_name
 from helpers.students.formatters import format_progress_data
 from schemas.enums import CourseRoleFilter
@@ -27,7 +29,12 @@ from schemas.teacher_progress import CourseProgressOverviewResponse, StudentProg
 
 
 async def check_course_access(
-    course_id: int, user: User, db: AsyncSession, require_creator: bool = False
+    course_id: int,
+    user: User,
+    db: AsyncSession,
+    require_creator: bool = False,
+    *,
+    allow_admin: bool = False,
 ):
     result = await db.execute(select(Course).where(Course.id == course_id))
     course = result.scalar_one_or_none()
@@ -45,6 +52,11 @@ async def check_course_access(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only course creator can perform this action",
         )
+
+    if allow_admin:
+        role = await db.scalar(select(Role.name).where(Role.id == user.role_id))
+        if role == RoleType.admin:
+            return course
 
     editor_result = await db.execute(
         select(CourseEditor).where(
@@ -142,7 +154,7 @@ async def get_my_courses(
 
 
 async def get_course_detail(course_id: int, user: User, db: AsyncSession):
-    await check_course_access(course_id, user, db)
+    await check_course_access(course_id, user, db, allow_admin=True)
     result = await db.execute(
         select(Course)
         .options(
