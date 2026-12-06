@@ -42,12 +42,40 @@ async def create_homework_assignment(
         module_id=module_id,
         material_id=material_id,
         created_by=user.id,
-        description=description.strip(),
+        description=description,
         allowed_formats=[fmt.value for fmt in allowed_formats],
         deadline=deadline,
     )
 
     db.add(assignment)
+    await db.commit()
+    await db.refresh(assignment)
+    return assignment
+
+
+async def update_homework_description(
+    course_id: int,
+    module_id: int,
+    material_id: int,
+    assignment_id: int,
+    description: str,
+    user: User,
+    db: AsyncSession,
+) -> HomeworkAssignment:
+    await check_course_access(course_id, user, db)
+    assignment = await db.scalar(
+        select(HomeworkAssignment).where(
+            HomeworkAssignment.id == assignment_id,
+            HomeworkAssignment.course_id == course_id,
+            HomeworkAssignment.module_id == module_id,
+            HomeworkAssignment.material_id == material_id,
+        )
+    )
+    if assignment is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Homework not found"
+        )
+    assignment.description = description
     await db.commit()
     await db.refresh(assignment)
     return assignment

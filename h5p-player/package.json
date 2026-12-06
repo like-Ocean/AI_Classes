@@ -1,0 +1,5 @@
+{
+  "name": "lotos-h5p-player",
+  "private": true,
+  "dependencies": { "h5p-standalone": "3.8.2" }
+}
