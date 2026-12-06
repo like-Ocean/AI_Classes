@@ -48,6 +48,9 @@ async def create_user(data: CreateUserRequest, db: AsyncSession):
             detail=f"Role {data.role} not found"
         )
 
+    if data.document_group_name is not None and data.role != RoleType.student:
+        raise HTTPException(422, "Группу документов можно назначить только ученику")
+
     user = User(
         email=data.email,
         password_hash=get_password_hash(data.password),
@@ -55,7 +58,8 @@ async def create_user(data: CreateUserRequest, db: AsyncSession):
         last_name=data.last_name,
         patronymic=data.patronymic,
         group_name=data.group_name,
-        role_id=role.id
+        document_group_name=data.document_group_name,
+        role_id=role.id,
     )
 
     db.add(user)
@@ -92,7 +96,11 @@ async def get_users_list(
     total = total_result.scalar()
 
     offset = (page - 1) * page_size
-    query = query.offset(offset).limit(page_size).order_by(User.created_at.desc())
+    query = (
+        query.offset(offset)
+        .limit(page_size)
+        .order_by(User.created_at.desc(), User.id.desc())
+    )
 
     result = await db.execute(query)
     users = result.scalars().all()
@@ -121,6 +129,14 @@ async def update_user(user_id: int, data: UpdateUserRequest, db: AsyncSession):
         current_role = current_role_result.scalar_one_or_none()
         old_role_type = current_role.name if current_role else None
 
+    if "document_group_name" in data.model_fields_set:
+        target_role = data.role or await db.scalar(
+            select(Role.name).where(Role.id == user.role_id)
+        )
+        if data.document_group_name is not None and target_role != RoleType.student:
+            raise HTTPException(422, "Группу документов можно назначить только ученику")
+        user.document_group_name = data.document_group_name
+
     if data.first_name is not None:
         user.first_name = data.first_name
     if data.last_name is not None:
@@ -139,6 +155,8 @@ async def update_user(user_id: int, data: UpdateUserRequest, db: AsyncSession):
                 detail=f"Role {data.role} not found"
             )
         user.role_id = role.id
+        if data.role != RoleType.student:
+            user.document_group_name = None
 
     await db.commit()
     await db.refresh(user)
@@ -196,6 +214,8 @@ async def change_user_role(
     old_role_type = old_role.name if old_role else None
 
     user.role_id = role.id
+    if new_role != RoleType.student:
+        user.document_group_name = None
 
     await db.commit()
     await db.refresh(user)

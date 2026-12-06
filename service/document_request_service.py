@@ -20,10 +20,10 @@ def students(*columns):
 
 async def available_groups(db):
     query = (
-        students(User.group_name)
-        .where(func.trim(User.group_name) != "")
+        students(User.document_group_name)
+        .where(func.trim(User.document_group_name) != "")
         .distinct()
-        .order_by(User.group_name)
+        .order_by(User.document_group_name)
     )
     return (await db.scalars(query)).all()
 
@@ -39,9 +39,9 @@ async def publish(
     )
     db.add(document)
     await db.flush()
-    audience = students(literal(document.id), User.id, User.group_name)
+    audience = students(literal(document.id), User.id, User.document_group_name)
     if details.audience == "groups":
-        audience = audience.where(User.group_name.in_(details.groups))
+        audience = audience.where(User.document_group_name.in_(details.groups))
     result = await db.execute(
         insert(Recipient.__table__).from_select(
             ["request_id", "student_id", "group_name"], audience
