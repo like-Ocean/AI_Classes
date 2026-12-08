@@ -7,6 +7,29 @@ from fastapi import HTTPException, status
 from models import Test, Question, AnswerOption, Material, User, Module
 from models.Enums import QuestionType
 from service.course_service import check_course_access
+import logging
+
+logger = logging.getLogger(__name__)
+
+AI_GENERATION_ATTEMPTS = 2
+ALLOWED_QUESTION_TYPES = frozenset({"single", "multiple"})
+
+
+def _validate_question_types(question_types: List[str]) -> None:
+    if not isinstance(question_types, list) or not question_types:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="question_types must be a non-empty list of 'single' or 'multiple'"
+        )
+    invalid = sorted({str(t) for t in question_types if not isinstance(t, str) or t not in ALLOWED_QUESTION_TYPES})
+    if invalid:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=(
+                f"Unsupported question types: {', '.join(invalid)}. "
+                "Allowed: single, multiple"
+            )
+        )
 
 
 async def generate_test_with_ai(
@@ -17,6 +40,7 @@ async def generate_test_with_ai(
     user: User, db: AsyncSession,
     target_material_id: Optional[int] = None
 ):
+    _validate_question_types(question_types)
     await check_course_access(course_id, user, db)
     result = await db.execute(
         select(Material)
@@ -74,16 +98,27 @@ async def generate_test_with_ai(
             detail="Source material must have text_content or transcript for test generation"
         )
 
-    try:
-        ai_response = await ai_service.generate_test(
-            material_content=material_content,
-            num_questions=num_questions,
-            question_types=question_types
-        )
-    except Exception as e:
+    ai_response = None
+    last_error: Exception | None = None
+    for attempt in range(1, AI_GENERATION_ATTEMPTS + 1):
+        try:
+            ai_response = await ai_service.generate_test(
+                material_content=material_content,
+                num_questions=num_questions,
+                question_types=question_types
+            )
+            break
+        except Exception as e:
+            last_error = e
+            logger.warning(
+                "AI test generation attempt %s/%s failed: %s",
+                attempt, AI_GENERATION_ATTEMPTS, e
+            )
+
+    if ai_response is None:
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"AI generation failed: {str(e)}"
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"AI generation failed: {last_error}"
         )
 
     test = Test(

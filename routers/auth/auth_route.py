@@ -33,13 +33,15 @@ async def login(data: LoginRequest, db: AsyncSession = Depends(get_db)):
     )
 
 
-@auth_router.post("/refresh", response_model=dict, summary="Refresh access token")
+@auth_router.post("/refresh", response_model=TokenResponse, summary="Refresh access token")
 async def refresh_token(data: RefreshTokenRequest, db: AsyncSession = Depends(get_db)):
-    access_token = await auth_service.refresh_access_token(data.refresh_token, db)
-    return {
-        "access_token": access_token,
-        "token_type": "bearer"
-    }
+    access_token, new_refresh_token = await auth_service.refresh_access_token(
+        data.refresh_token, db
+    )
+    return TokenResponse(
+        access_token=access_token,
+        refresh_token=new_refresh_token
+    )
 
 
 @auth_router.post("/logout", response_model=MessageResponse, summary="Logout")

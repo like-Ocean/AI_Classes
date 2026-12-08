@@ -29,7 +29,7 @@ async def upload_file(
     current_teacher: User = Depends(get_current_teacher),
     db: AsyncSession = Depends(get_db)
 ):
-    return await file_service.save_file(file, db)
+    return await file_service.save_file(file, db, uploaded_by=current_teacher.id)
 
 
 @teacher_management_router.post(

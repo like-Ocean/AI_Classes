@@ -2,7 +2,7 @@ from typing import Dict, Any
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
-from datetime import datetime, timezone
+from core.time_utils import utcnow
 from models import (
     TestAttempt, QuestionAttempt,
     Question, Test, TestAttemptFeedback
@@ -43,7 +43,7 @@ async def generate_feedback_for_attempt(test_attempt: TestAttempt, db: AsyncSess
     feedback = TestAttemptFeedback(
         test_attempt_id=attempt.id,
         feedback_text=feedback_text,
-        generated_at=datetime.utcnow()
+        generated_at=utcnow()
     )
 
     db.add(feedback)

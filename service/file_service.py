@@ -1,13 +1,14 @@
 import os
 import hashlib
+from uuid import uuid4
 import aiofiles
 from pathlib import Path
-from datetime import datetime
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from fastapi import UploadFile, HTTPException, status
 from models import File, MaterialFile
 from core.config import settings
+from core.time_utils import utcnow
 
 
 def get_file_hash(content: bytes):
@@ -15,9 +16,9 @@ def get_file_hash(content: bytes):
 
 
 def get_unique_filename(original_filename: str, file_hash: str):
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    timestamp = utcnow().strftime("%Y%m%d_%H%M%S")
     ext = Path(original_filename).suffix
-    return f"{timestamp}_{file_hash[:16]}{ext}"
+    return f"{timestamp}_{file_hash[:16]}_{uuid4().hex}{ext}"
 
 
 async def validate_file(file: UploadFile, allow_any_extension: bool = False):
@@ -43,7 +44,7 @@ async def validate_file(file: UploadFile, allow_any_extension: bool = False):
     await file.seek(0)
 
 
-async def save_file(file: UploadFile, db: AsyncSession, allow_any_extension: bool = False) -> File:
+async def save_file(file: UploadFile, db: AsyncSession, allow_any_extension: bool = False, *, uploaded_by: int) -> File:
     await validate_file(file, allow_any_extension=allow_any_extension)
 
     content = await file.read()
@@ -52,11 +53,16 @@ async def save_file(file: UploadFile, db: AsyncSession, allow_any_extension: boo
     file_hash = get_file_hash(content)
 
     result = await db.execute(
-        select(File).where(File.file_hash == file_hash)
+        select(File).where(File.file_hash == file_hash, File.uploaded_by == uploaded_by).order_by(File.id).limit(1)
     )
     existing_file = result.scalar_one_or_none()
 
     if existing_file:
+        download_url = f"/api/files/{existing_file.id}/download"
+        if existing_file.file_url != download_url:
+            existing_file.file_url = download_url
+            await db.commit()
+            await db.refresh(existing_file)
         return existing_file
 
     upload_path = Path(settings.UPLOAD_DIR)
@@ -69,16 +75,21 @@ async def save_file(file: UploadFile, db: AsyncSession, allow_any_extension: boo
         await f.write(content)
 
     db_file = File(
+        uploaded_by=uploaded_by,
         filename=unique_filename,
         original_filename=file.filename,
         file_path=str(file_path),
-        file_url=f"/uploads/{unique_filename}",
+        file_url="",
         file_size=len(content),
         mime_type=file.content_type or "application/octet-stream",
         file_hash=file_hash
     )
 
     db.add(db_file)
+    await db.commit()
+    await db.refresh(db_file)
+
+    db_file.file_url = f"/api/files/{db_file.id}/download"
     await db.commit()
     await db.refresh(db_file)
 

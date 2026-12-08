@@ -24,7 +24,7 @@ class Comment(Base):
     )
     content: Mapped[str] = mapped_column(Text, nullable=False)
     is_anonymous: Mapped[bool] = mapped_column(Boolean, server_default=text("false"), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=text("NOW()"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("NOW()"), nullable=False)
 
     author: Mapped["User"] = relationship("User", back_populates="comments")
     material: Mapped[Optional["Material"]] = relationship("Material", back_populates="comments")

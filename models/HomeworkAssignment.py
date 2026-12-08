@@ -31,9 +31,9 @@ class HomeworkAssignment(Base):
     description: Mapped[str] = mapped_column(Text, nullable=False)
     allowed_formats: Mapped[list[str]] = mapped_column(JSON, nullable=False)
     code_config: Mapped[dict | None] = mapped_column(JSON, nullable=True)
-    deadline: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    deadline: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, server_default=text("NOW()"), nullable=False
+        DateTime(timezone=True), server_default=text("NOW()"), nullable=False
     )
 
     submissions: Mapped[List["HomeworkSubmission"]] = relationship(

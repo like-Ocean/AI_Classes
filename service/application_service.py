@@ -1,7 +1,8 @@
-from datetime import datetime
+from core.time_utils import utcnow
 from fastapi import HTTPException
 from typing import Optional
 from sqlalchemy import select, and_, func
+from sqlalchemy.exc import IntegrityError
 from math import ceil
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -92,7 +93,7 @@ async def approve_application(application_id: int, user: User, db: AsyncSession)
         )
 
     application.status = ApplicationStatus.approved
-    application.reviewed_at = datetime.utcnow()
+    application.reviewed_at = utcnow()
     application.reviewed_by = user.id
 
     enrollment = CourseEnrollment(
@@ -101,7 +102,14 @@ async def approve_application(application_id: int, user: User, db: AsyncSession)
     )
 
     db.add(enrollment)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Student is already enrolled in this course"
+        )
     await db.refresh(application)
 
     result = await db.execute(
@@ -148,7 +156,7 @@ async def reject_application(application_id: int, user: User, db: AsyncSession):
         )
 
     application.status = ApplicationStatus.rejected
-    application.reviewed_at = datetime.utcnow()
+    application.reviewed_at = utcnow()
     application.reviewed_by = user.id
 
     await db.commit()

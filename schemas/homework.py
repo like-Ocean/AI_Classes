@@ -1,6 +1,6 @@
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Optional, List
-from pydantic import BaseModel, Field, field_serializer, model_validator
+from pydantic import BaseModel, Field, model_validator
 from schemas.code_homework import CodeHomework, PublicCodeHomework, CaseResult
 from models.Enums import (
     HomeworkSubmissionFormat,
@@ -47,12 +47,6 @@ class HomeworkResponse(ORMModel):
     allowed_formats: List[HomeworkSubmissionFormat]
     deadline: datetime
     created_at: datetime
-
-    @field_serializer("deadline")
-    def serialize_deadline(self, value: datetime) -> datetime:
-        if self.code_config and value.tzinfo is None:
-            return value.replace(tzinfo=timezone.utc)
-        return value
 
 
 class HomeworkSubmissionResponse(ORMModel):

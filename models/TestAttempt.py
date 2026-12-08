@@ -24,9 +24,9 @@ class TestAttempt(Base):
     score: Mapped[Optional[int]] = mapped_column(Integer)
     passed: Mapped[Optional[bool]] = mapped_column(Boolean)
     attempt_number: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
-    started_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text("NOW()"), nullable=False)
-    finished_at: Mapped[Optional[datetime]] = mapped_column(TIMESTAMP)
-    blocked_until: Mapped[Optional[datetime]] = mapped_column(TIMESTAMP)
+    started_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), server_default=text("NOW()"), nullable=False)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(TIMESTAMP(timezone=True))
+    blocked_until: Mapped[Optional[datetime]] = mapped_column(TIMESTAMP(timezone=True))
     current_question_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("questions.id", ondelete="SET NULL")
     )

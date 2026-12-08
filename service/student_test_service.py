@@ -4,7 +4,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 from fastapi import HTTPException, status
 from typing import Dict, Any, List
-from datetime import datetime, timedelta
+from datetime import timedelta
+from core.time_utils import utcnow
 from helpers.test_helper_service import (
     get_test_attempt_with_validation,
     validate_attempt_not_finished, validate_attempt_finished,
@@ -167,7 +168,7 @@ async def start_test_attempt(
                 TestAttempt.test_id == test_id,
                 TestAttempt.user_id == user.id,
                 TestAttempt.blocked_until.isnot(None),
-                TestAttempt.blocked_until > datetime.utcnow()
+                TestAttempt.blocked_until > utcnow()
             )
         )
     )
@@ -319,7 +320,7 @@ async def finish_test_attempt(
     score = round((total_score / total_questions * 100)) if total_questions > 0 else 0
     passed = score >= attempt.test.pass_threshold
 
-    attempt.finished_at = datetime.utcnow()
+    attempt.finished_at = utcnow()
     attempt.score = score
     attempt.passed = passed
 
@@ -346,7 +347,7 @@ async def finish_test_attempt(
                 break
 
         if consecutive_fails >= 2:
-            attempt.blocked_until = datetime.utcnow() + timedelta(minutes=5)
+            attempt.blocked_until = utcnow() + timedelta(minutes=5)
 
     await db.commit()
     await db.refresh(attempt)
@@ -529,7 +530,7 @@ async def submit_test_all_at_once(
     score = round((total_score / total_questions * 100)) if total_questions > 0 else 0
     passed = score >= attempt.test.pass_threshold
 
-    attempt.finished_at = datetime.utcnow()
+    attempt.finished_at = utcnow()
     attempt.score = score
     attempt.passed = passed
 
@@ -556,7 +557,7 @@ async def submit_test_all_at_once(
                 break
 
         if consecutive_fails >= 2:
-            attempt.blocked_until = datetime.utcnow() + timedelta(minutes=5)
+            attempt.blocked_until = utcnow() + timedelta(minutes=5)
 
     await db.commit()
     await db.refresh(attempt)

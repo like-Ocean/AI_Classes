@@ -16,7 +16,7 @@ class CommentReaction(Base):
     )
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     is_like: Mapped[bool] = mapped_column(Boolean, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=text("NOW()"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("NOW()"), nullable=False)
 
     comment: Mapped["Comment"] = relationship("Comment", back_populates="reactions")
     user: Mapped["User"] = relationship("User", back_populates="comment_reactions")

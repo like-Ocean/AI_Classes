@@ -7,6 +7,7 @@ from .knowledge_check import crud_test_route
 from .student import student_route
 from .AI import ai_route
 from .public import public_route
+from .files_route import files_router
 
 routes = [
     document_router,
@@ -18,4 +19,5 @@ routes = [
     student_route.student_router,
     ai_route.ai_router,
     public_route.public_router,
+    files_router,
 ]

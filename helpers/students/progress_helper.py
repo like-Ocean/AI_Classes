@@ -1,4 +1,4 @@
-from datetime import datetime
+from core.time_utils import utcnow
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_, func
 from models import Material, Module, LessonProgress, CourseProgress, Course
@@ -40,7 +40,7 @@ async def update_course_progress_record(user_id: int, course_id: int, db: AsyncS
     if progress:
         progress.completed_items = completed
         progress.total_items = total
-        progress.last_accessed_at = datetime.utcnow()
+        progress.last_accessed_at = utcnow()
     else:
         progress = CourseProgress(
             user_id=user_id,

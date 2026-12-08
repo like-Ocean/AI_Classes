@@ -163,6 +163,9 @@ async def attach_files_to_material(
     await check_course_access(course_id, user, db)
     material = await get_material(db, material_id, module_id, course_id)
     files = await get_files(db, file_ids)
+    from service.file_access_service import require_file_attachment_access
+    for file in files:
+        await require_file_attachment_access(file, user, db)
     material_files, extracted_texts, transcriptions = await process_files(
         db, material_id, files
     )

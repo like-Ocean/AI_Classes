@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from core.time_utils import utcnow
 from typing import List, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 from math import ceil
@@ -34,11 +35,10 @@ async def create_homework_assignment(
     await check_course_access(course_id, user, db)
     await get_material_for_context(course_id, module_id, material_id, db)
 
-    # Приводим deadline к naive datetime (убираем timezone), т.к. колонка в БД — TIMESTAMP WITHOUT TIME ZONE
-    if deadline.tzinfo is not None:
-        if code_config:
-            deadline = deadline.astimezone(timezone.utc)
-        deadline = deadline.replace(tzinfo=None)
+    if deadline.tzinfo is None:
+        deadline = deadline.replace(tzinfo=timezone.utc)
+    else:
+        deadline = deadline.astimezone(timezone.utc)
 
     if code_config and code_config.runtime not in await runtimes():
         raise HTTPException(422, "Выбранная версия или профиль недоступны.")
@@ -149,7 +149,7 @@ async def list_material_homework_for_student(
     )
     submissions_map = {s.assignment_id: s for s in submissions_result.scalars().all()}
 
-    now = datetime.utcnow()
+    now = utcnow()
     response = []
     for assignment in assignments:
         submission = submissions_map.get(assignment.id)
@@ -222,7 +222,7 @@ async def submit_homework(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"File format '{detected_format.value}' is not allowed for this homework",
             )
-        db_file = await save_file(f, db, allow_any_extension=True)
+        db_file = await save_file(f, db, allow_any_extension=True, uploaded_by=user.id)
         uploaded_file_records.append(db_file)
 
     result = await db.execute(
@@ -246,7 +246,7 @@ async def submit_homework(
             student_id=user.id,
             text_answer=normalized_text if has_text else None,
             status=HomeworkSubmissionStatus.pending_review.value,
-            updated_at=datetime.utcnow(),
+            updated_at=utcnow(),
         )
         db.add(submission)
         await db.flush()
@@ -263,8 +263,8 @@ async def submit_homework(
         submission.review_comment = None
         submission.reviewed_by = None
         submission.reviewed_at = None
-        submission.submitted_at = datetime.utcnow()
-        submission.updated_at = datetime.utcnow()
+        submission.submitted_at = utcnow()
+        submission.updated_at = utcnow()
         for existing in list(submission.files):
             await db.delete(existing)
 
@@ -449,8 +449,8 @@ async def review_homework_submission(
     submission.review_result = review_result.value
     submission.review_comment = (review_comment or "").strip() or None
     submission.reviewed_by = user.id
-    submission.reviewed_at = datetime.utcnow()
-    submission.updated_at = datetime.utcnow()
+    submission.reviewed_at = utcnow()
+    submission.updated_at = utcnow()
 
     await db.commit()
     await db.refresh(submission)

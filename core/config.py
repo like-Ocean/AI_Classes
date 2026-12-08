@@ -4,7 +4,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     # Environment
     ENV: str = "development"
-    DEBUG: bool = True
+    DEBUG: bool = False
+    CORS_ORIGINS: list[str] = ["http://localhost:3000"]
 
     # Database
     DB_NAME: str
@@ -17,7 +18,7 @@ class Settings(BaseSettings):
     APP_HOST: str = "127.0.0.1"
     APP_PORT: int = 8000
     APP_RELOAD: bool = True
-    APP_LOG_LEVEL: str = "debug"
+    APP_LOG_LEVEL: str = "DEBUG"
     APP_PROTOCOL: str = "http"
     PASSWORD_RESET_URL: str = "http://localhost:5000/reset-password"
 

@@ -30,9 +30,9 @@ class HomeworkSubmission(Base):
     reviewed_by: Mapped[Optional[int]] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )
-    reviewed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
-    submitted_at: Mapped[datetime] = mapped_column(DateTime, server_default=text("NOW()"), nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=text("NOW()"), nullable=False)
+    reviewed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("NOW()"), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("NOW()"), nullable=False)
 
     assignment: Mapped["HomeworkAssignment"] = relationship(
         "HomeworkAssignment", back_populates="submissions"

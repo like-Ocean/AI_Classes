@@ -81,4 +81,4 @@ class User(Base):
         cascade="all, delete-orphan"
     )
 
-    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=text("NOW()"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("NOW()"), nullable=False)

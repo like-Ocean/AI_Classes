@@ -17,7 +17,7 @@ class CourseProgress(Base):
     completed_items: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     total_items: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
-    last_accessed_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text("NOW()"), nullable=False)
+    last_accessed_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), server_default=text("NOW()"), nullable=False)
 
     user: Mapped["User"] = relationship("User")
     course: Mapped["Course"] = relationship("Course")

@@ -1,4 +1,5 @@
-from datetime import datetime, timedelta
+from datetime import timedelta
+from core.time_utils import utcnow
 from urllib.parse import quote_plus
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update
@@ -73,7 +74,7 @@ async def login_user(email: str, password: str, db: AsyncSession):
     refresh_token = RefreshToken(
         user_id=user.id,
         token=refresh_token_str,
-        expires_at=datetime.utcnow() + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
+        expires_at=utcnow() + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
     )
 
     db.add(refresh_token)
@@ -105,30 +106,45 @@ async def refresh_access_token(refresh_token_str: str, db: AsyncSession):
             detail="Invalid refresh token"
         )
 
+    # Lock the token regardless of its state: a concurrent refresh must observe
+    # the revocation committed by the first request before issuing another token.
     result = await db.execute(
         select(RefreshToken).where(
             RefreshToken.token == refresh_token_str,
             RefreshToken.user_id == user_id,
-            RefreshToken.is_revoked.is_(False)
-        )
+        ).with_for_update()
     )
     db_token = result.scalar_one_or_none()
-
-    if not db_token:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Refresh token not found or has been revoked"
+    if db_token is None:
+        raise HTTPException(status_code=401, detail="Refresh token not found")
+    if db_token.is_revoked:
+        await db.execute(
+            update(RefreshToken)
+            .where(RefreshToken.user_id == user_id, RefreshToken.is_revoked.is_(False))
+            .values(is_revoked=True)
         )
+        await db.commit()
+        raise HTTPException(status_code=401, detail="Refresh token reused")
 
-    if db_token.expires_at < datetime.utcnow():
+    if db_token.expires_at < utcnow():
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Refresh token has expired"
         )
 
-    access_token = create_access_token(data={"sub": user_id})
+    db_token.is_revoked = True
 
-    return access_token
+    access_token = create_access_token(data={"sub": user_id})
+    new_refresh_token_str = create_refresh_token(data={"sub": user_id})
+
+    db.add(RefreshToken(
+        user_id=user_id,
+        token=new_refresh_token_str,
+        expires_at=utcnow() + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
+    ))
+    await db.commit()
+
+    return access_token, new_refresh_token_str
 
 
 async def logout_user(refresh_token_str: str, db: AsyncSession):

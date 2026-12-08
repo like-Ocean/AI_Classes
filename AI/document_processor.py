@@ -149,8 +149,10 @@ class DocumentProcessor:
 
     async def _extract_from_image(self, file_path: str) -> str:
         """
-            OCR для изображений с PaddleOCR
-            TODO: НЕ РАБОТАЕТ С РУ ТЕКСТОМ, КАКАЯ ТО ЖИЖА
+            Извлечение текста из изображения через PaddleOCR
+            (экспериментально, RU-текст распознаётся нестабильно).
+            При любой ошибке или недоступном OCR-движке возвращает пустую строку:
+            обработка файла не падает, а материал просто не получает распознанный текст.
         """
         self._init_ocr()
         if self.ocr_engine and self.ocr_engine is not False:
