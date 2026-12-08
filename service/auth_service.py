@@ -106,8 +106,6 @@ async def refresh_access_token(refresh_token_str: str, db: AsyncSession):
             detail="Invalid refresh token"
         )
 
-    # Lock the token regardless of its state: a concurrent refresh must observe
-    # the revocation committed by the first request before issuing another token.
     result = await db.execute(
         select(RefreshToken).where(
             RefreshToken.token == refresh_token_str,

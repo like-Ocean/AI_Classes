@@ -43,3 +43,8 @@ class HomeworkSubmissionStatus(str, Enum):
 class HomeworkReviewResult(str, Enum):
     credit = "credit"
     no_credit = "no_credit"
+
+
+class PostAudience(str, Enum):
+    global_ = "global"
+    course = "course"

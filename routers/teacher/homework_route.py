@@ -30,21 +30,15 @@ async def list_code_runtimes(current_teacher: User = Depends(get_current_teacher
     "/courses/{course_id}/modules/{module_id}/code-homework", status_code=201
 )
 async def create_code_lesson(
-    course_id: int,
-    module_id: int,
+    course_id: int, module_id: int,
     data: CodeLessonCreate,
     current_teacher: User = Depends(get_current_teacher),
     db: AsyncSession = Depends(get_db),
 ):
     material = await create_material(
-        course_id,
-        module_id,
-        MaterialCreateRequest(
-            type=MaterialType.text, title=data.title, position=data.position
-        ),
-        current_teacher,
-        db,
-        homework=HomeworkCreateRequest.model_validate(data.model_dump()),
+        course_id, module_id,
+        MaterialCreateRequest(type=MaterialType.text, title=data.title, position=data.position),
+        current_teacher, db, homework=HomeworkCreateRequest.model_validate(data.model_dump()),
     )
     return {"material_id": material.id}
 
@@ -77,22 +71,15 @@ async def create_homework_assignment(
     summary="Edit homework description",
 )
 async def update_homework_description(
-    course_id: int,
-    module_id: int,
-    material_id: int,
-    assignment_id: int,
-    data: HomeworkDescriptionUpdate,
+    course_id: int, module_id: int, material_id: int,
+    assignment_id: int, data: HomeworkDescriptionUpdate,
     current_teacher: Annotated[User, Depends(get_current_teacher)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
     return await homework_service.update_homework_description(
-        course_id,
-        module_id,
-        material_id,
-        assignment_id,
-        data.description,
-        current_teacher,
-        db,
+        course_id, module_id, material_id,
+        assignment_id, data.description,
+        current_teacher, db,
     )
 
 

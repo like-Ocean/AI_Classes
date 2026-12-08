@@ -5,20 +5,9 @@ from sqlalchemy import select, and_, or_, func
 from sqlalchemy.orm import selectinload
 from fastapi import HTTPException, status
 from models import (
-    Course,
-    Material,
-    CourseEditor,
-    Role,
-    User,
-    Module,
-    MaterialFile,
-    CourseEnrollment,
-    CourseProgress,
-    LessonProgress,
-    Test,
-    TestAttempt,
-    HomeworkAssignment,
-    HomeworkSubmission,
+    Course, Material, CourseEditor, Role, User, Module, MaterialFile,
+    CourseEnrollment, CourseProgress, LessonProgress, Test,
+    TestAttempt, HomeworkAssignment, HomeworkSubmission,
 )
 from models.Enums import RoleType
 from helpers.general.common_helper import _build_full_name
@@ -29,12 +18,8 @@ from schemas.teacher_progress import CourseProgressOverviewResponse, StudentProg
 
 
 async def check_course_access(
-    course_id: int,
-    user: User,
-    db: AsyncSession,
-    require_creator: bool = False,
-    *,
-    allow_admin: bool = False,
+    course_id: int, user: User, db: AsyncSession, require_creator: bool = False,
+    *, allow_admin: bool = False
 ):
     result = await db.execute(select(Course).where(Course.id == course_id))
     course = result.scalar_one_or_none()
@@ -89,12 +74,8 @@ async def create_course(data: CourseCreateRequest, creator: User, db: AsyncSessi
 
 
 async def get_my_courses(
-    user: User,
-    db: AsyncSession,
-    search: Optional[str] = None,
-    page: int = 1,
-    page_size: int = 20,
-    role: CourseRoleFilter = CourseRoleFilter.all,
+    user: User, db: AsyncSession, search: Optional[str] = None,
+    page: int = 1, page_size: int = 20, role: CourseRoleFilter = CourseRoleFilter.all,
 ):
     creator_query = (
         select(Course)
@@ -260,9 +241,7 @@ async def delete_course(course_id: int, user: User, db: AsyncSession):
 
 
 async def get_enrolled_students(
-    course_id: int,
-    user: User,
-    db: AsyncSession,
+    course_id: int, user: User, db: AsyncSession,
     search: Optional[str] = None,
     min_progress: Optional[int] = None,
     page: int = 1,
@@ -380,10 +359,7 @@ async def unenroll_student(course_id: int, user_id: int, user: User, db: AsyncSe
 
 
 async def get_course_progress_overview(
-    course_id: int,
-    user: User,
-    db: AsyncSession,
-    page: int = 1,
+    course_id: int, user: User, db: AsyncSession, page: int = 1,
     page_size: int = 50,
     search: Optional[str] = None,
     group_name: Optional[str] = None,

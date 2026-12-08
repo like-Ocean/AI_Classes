@@ -103,16 +103,9 @@ async def grade_examples(
 
 
 async def save_solution(
-    db: AsyncSession,
-    course_id: int,
-    module_id: int,
-    material_id: int,
-    assignment_id: int,
-    student_id: int,
-    source: str,
-    results: list[CaseResult],
-) -> list[CaseResult]:
-    # Enrollment or the assignment may have been removed during execution.
+    db: AsyncSession, course_id: int, module_id: int,
+    material_id: int, assignment_id: int, student_id: int,
+    source: str, results: list[CaseResult]) -> list[CaseResult]:
     permission = await db.scalar(
         select(HomeworkAssignment.id)
         .join(
@@ -130,8 +123,6 @@ async def save_solution(
     if permission is None:
         raise HTTPException(403, "Задание больше недоступно.")
 
-    # Preserve the existing review workflow. A repeated/concurrent POST cannot
-    # overwrite an attempt which is already waiting for review or accepted.
     pending = HomeworkSubmissionStatus.pending_review.value
     statement = insert(HomeworkSubmission).values(
         assignment_id=assignment_id,
@@ -168,22 +159,15 @@ async def save_solution(
 
 
 async def check_solution(
-    course_id: int,
-    module_id: int,
-    material_id: int,
-    assignment_id: int,
-    source: str,
-    submit: bool,
-    user: User,
-    db: AsyncSession,
-) -> list[CaseResult]:
+    course_id: int, module_id: int, material_id: int,
+    assignment_id: int, source: str, submit: bool,
+    user: User, db: AsyncSession) -> list[CaseResult]:
     assignment = await get_assignment_with_context_for_student(
         course_id, module_id, material_id, assignment_id, user, db
     )
     if not assignment.code_config:
         raise HTTPException(400, "Для этого задания не предусмотрена проверка кода.")
     config = CodeHomework.model_validate(assignment.code_config)
-    # Release the database connection while the runner handles the examples.
     student_id = user.id
     async with runner_client() as client:
         if submit:

@@ -3,18 +3,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models import (
-    Course,
-    CourseEditor,
-    CourseEnrollment,
-    File,
-    HomeworkAssignment,
-    HomeworkSubmission,
-    HomeworkSubmissionFile,
-    Material,
-    MaterialFile,
-    Module,
-    Role,
-    User,
+    Course, CourseEditor, CourseEnrollment, File, HomeworkAssignment,
+    HomeworkSubmission, HomeworkSubmissionFile, Material, MaterialFile,
+    Module, Role, User
 )
 from models.Enums import RoleType
 
@@ -40,9 +31,7 @@ async def _get_material_course_ids(file_id: int, db: AsyncSession) -> set[int]:
     return set(rows.all())
 
 
-async def _get_homework_contexts(
-    file_id: int, db: AsyncSession
-) -> set[tuple[int, int]]:
+async def _get_homework_contexts(file_id: int, db: AsyncSession) -> set[tuple[int, int]]:
     rows = await db.execute(
         select(HomeworkAssignment.course_id, HomeworkSubmission.student_id)
         .select_from(HomeworkSubmissionFile)
@@ -125,7 +114,6 @@ async def get_downloadable_file(file_id: int, user: User, db: AsyncSession) -> F
 
 
 async def require_file_attachment_access(file: File, user: User, db: AsyncSession) -> None:
-    """Publishing a file requires ownership or editorial rights to its material."""
     if file.uploaded_by == user.id or await _is_platform_admin(user, db):
         return
     for course_id in await _get_material_course_ids(file.id, db):
