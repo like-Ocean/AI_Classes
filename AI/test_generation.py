@@ -1,4 +1,5 @@
 from AI import ai_service
+from AI.response_schemas import validate_test
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_
 from typing import List, Optional
@@ -99,7 +100,6 @@ async def generate_test_with_ai(
         )
 
     ai_response = None
-    last_error: Exception | None = None
     for attempt in range(1, AI_GENERATION_ATTEMPTS + 1):
         try:
             ai_response = await ai_service.generate_test(
@@ -107,18 +107,19 @@ async def generate_test_with_ai(
                 num_questions=num_questions,
                 question_types=question_types
             )
+            ai_response = validate_test(ai_response, num_questions, question_types)
             break
         except Exception as e:
-            last_error = e
+            ai_response = None
             logger.warning(
-                "AI test generation attempt %s/%s failed: %s",
-                attempt, AI_GENERATION_ATTEMPTS, e
+                "AI test generation attempt %s/%s failed (%s)",
+                attempt, AI_GENERATION_ATTEMPTS, type(e).__name__
             )
 
     if ai_response is None:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"AI generation failed: {last_error}"
+            detail="AI generation failed: service unavailable or invalid response. Try again later or create a test manually."
         )
 
     test = Test(

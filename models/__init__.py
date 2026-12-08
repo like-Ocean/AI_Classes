@@ -25,3 +25,5 @@ from .HomeworkSubmission import HomeworkSubmission
 from .HomeworkSubmissionFile import HomeworkSubmissionFile
 from .document_request import DocumentRequest, DocumentRecipient
 from .Post import Post
+from .CourseTheme import CourseTheme
+from .Journal import JournalSession, JournalAttendance, JournalGrade, JournalHistory

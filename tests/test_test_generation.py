@@ -62,7 +62,7 @@ async def test_successful_generation_creates_draft_test_with_questions(
     assert body["generated_by_nn"] is True
     assert body["material_id"] == course.material_id
     assert len(body["questions"]) == 4
-    assert all(len(q["options"]) == 3 for q in body["questions"])
+    assert all(len(q["options"]) == 4 for q in body["questions"])
     assert len(ai.calls) == 1
     assert ai.calls[0]["num_questions"] == 4
     assert ai.calls[0]["question_types"] == ["single", "multiple"]
@@ -103,7 +103,7 @@ async def test_generation_returns_502_when_ai_keeps_failing(
 
     assert response.status_code == 502
     assert response.json()["detail"].startswith("AI generation failed:")
-    assert "AI request timeout" in response.json()["detail"]
+    assert "create a test manually" in response.json()["detail"]
     assert len(ai.calls) == 2
     assert await db_session.scalar(select(func.count(DBTest.id))) == 0
 
@@ -210,3 +210,49 @@ async def test_student_cannot_generate_tests(
 
     assert response.status_code == 403
     assert ai.calls == []
+
+
+async def test_malformed_generation_does_not_create_partial_test(
+    client, db_session, fake_ai, create_user, create_course_with_material
+):
+    invalid = ai_test_payload()
+    invalid['questions'][0]['options'][0]['is_correct'] = 'true'
+    fake_ai(invalid)
+    teacher, course = await _teacher_with_course(create_user, create_course_with_material)
+    response = await client.post(course.generate_test_path, json={'num_questions': 3}, headers=teacher.headers)
+    assert response.status_code == 502
+    assert await db_session.scalar(select(func.count(DBTest.id))) == 0
+
+
+async def test_learning_flow_with_feedback_fallback(
+    client, fake_ai, create_user, create_course_with_material, enroll_student, monkeypatch
+):
+    teacher, course = await _teacher_with_course(create_user, create_course_with_material)
+    student = await create_user('student')
+    await enroll_student(student, teacher, course.course_id)
+    fake_ai(ai_test_payload())
+    async def unavailable_feedback(**kwargs):
+        raise RuntimeError('AI unavailable')
+    monkeypatch.setattr(ai_service, 'generate_feedback', unavailable_feedback)
+    generated = await client.post(course.generate_test_path, json={'num_questions': 3}, headers=teacher.headers)
+    assert generated.status_code == 201, generated.text
+    test = generated.json()
+    teacher_path = f'/api/test/courses/{course.course_id}/modules/{course.module_id}/materials/{course.material_id}/tests/{test["id"]}'
+    published = await client.put(teacher_path, json={'status': 'published'}, headers=teacher.headers)
+    assert published.status_code == 200, published.text
+    path = f'{course.material_path}/tests/{test["id"]}'
+    started = await client.post(f'{path}/start', headers=student.headers)
+    assert started.status_code == 201, started.text
+    answers = [{'question_id': q['id'], 'answer': {'selected_option_ids': [o['id'] for o in q['options'] if o['is_correct']]}}
+               for q in test['questions']]
+    submitted = await client.post(f'{path}/attempts/{started.json()["id"]}/submit?with_feedback=true',
+                                  json={'answers': answers}, headers=student.headers)
+    assert submitted.status_code == 200, submitted.text
+    assert submitted.json()['score'] == 100
+    assert 'Персонализированный анализ временно недоступен' in str(submitted.json())
+    comment = await client.post(f'{path}/comments', json={'content': 'Useful test'}, headers=student.headers)
+    assert comment.status_code == 201, comment.text
+    reaction = await client.post(f'/api/students/comments/{comment.json()["id"]}/reaction',
+                                json={'is_like': True}, headers=teacher.headers)
+    assert reaction.status_code == 200, reaction.text
+    assert reaction.json()['likes_count'] == 1

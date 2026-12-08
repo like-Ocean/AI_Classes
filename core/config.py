@@ -1,4 +1,5 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import Literal
 
 
 class Settings(BaseSettings):
@@ -45,11 +46,15 @@ class Settings(BaseSettings):
 
     CODE_RUNNER_URL: str | None = None
 
-    # AI Service (DeepSeek через LiteLLM)
-    # Timeweb Cloud AI (OpenAI-compatible)
-    TIMEWEB_AGENT_ACCESS_ID: str  # agent_access_id
+    # OpenAI-compatible chat providers
+    AI_PROVIDER: Literal["timeweb", "openrouter"] = "timeweb"
+    TIMEWEB_AGENT_ACCESS_ID: str = ""
     TIMEWEB_API_KEY: str = ""  # Bearer token
     TIMEWEB_BASE_URL: str = "https://agent.timeweb.cloud"
+    TIMEWEB_MODEL: str = "deepseek-chat"
+    OPENROUTER_API_KEY: str = ""
+    OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
+    OPENROUTER_MODEL: str = ""
 
     # AI Settings
     AI_TIMEOUT: int = 120

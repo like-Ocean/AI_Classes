@@ -6,7 +6,7 @@ from fastapi import HTTPException, status
 from typing import Dict, Any, List
 from datetime import timedelta
 from core.time_utils import utcnow
-from helpers.test_helper_service import (
+from helpers.tests.test_helper_service import (
     get_test_attempt_with_validation,
     validate_attempt_not_finished, validate_attempt_finished,
     get_test_attempt_by_id

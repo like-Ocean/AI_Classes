@@ -50,8 +50,9 @@ def ai_test_payload(num_questions: int = 3, title: str = "AI generated test") ->
                 "hint_text": f"Hint {i}",
                 "options": [
                     {"content": "Right", "is_correct": True},
-                    {"content": "Wrong", "is_correct": False},
+                    {"content": "Second", "is_correct": i % 2 == 0},
                     {"content": "Also wrong", "is_correct": False},
+                    {"content": "Fourth", "is_correct": False},
                 ],
             }
             for i in range(1, num_questions + 1)

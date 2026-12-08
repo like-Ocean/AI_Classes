@@ -1,4 +1,4 @@
-from .document_requests import router as document_router
+from .documents import document_requests
 from .auth import auth_route
 from .user import user_route
 from .admin import admin_route
@@ -9,9 +9,11 @@ from .AI import ai_route
 from .public import public_route
 from .files import files_route
 from .posts import posts_route
+from .course_theme import course_theme_route
+from .journal import journal_route
 
 routes = [
-    document_router,
+    document_requests.router,
     auth_route.auth_router,
     user_route.user_router,
     admin_route.admin_router,
@@ -22,4 +24,6 @@ routes = [
     public_route.public_router,
     files_route.files_router,
     posts_route.posts_router,
+    course_theme_route.theme_router,
+    journal_route.journal_router,
 ]

@@ -241,3 +241,29 @@ async def test_identical_uploads_do_not_share_ownership(client, create_user):
         results.append(response.json()['id'])
     assert results[0] != results[1]
     assert (await _download(client, results[0], second)).status_code == 403
+
+
+import pytest
+
+
+@pytest.mark.parametrize('mime', ['application/pdf', 'video/mp4'])
+async def test_private_file_range_requests(
+    mime, client, db_session, make_file, create_user, create_course_with_material, enroll_student
+):
+    teacher = await create_user('teacher')
+    student = await create_user('student')
+    outsider = await create_user('student')
+    course = await create_course_with_material(teacher)
+    await enroll_student(student, teacher, course.course_id)
+    file = await _material_file(db_session, make_file, course, b'0123456789')
+    file.mime_type = mime
+    await db_session.commit()
+    url = f'/api/files/{file.id}/download'
+    response = await client.get(url, headers={**student.headers, 'Range': 'bytes=2-5'})
+    assert response.status_code == 206
+    assert response.content == b'2345'
+    assert response.headers['content-range'] == 'bytes 2-5/10'
+    assert response.headers['content-type'] == mime
+    assert (await client.get(url, headers={**student.headers, 'Range': 'bytes=20-30'})).status_code == 416
+    assert (await client.get(url, headers={**outsider.headers, 'Range': 'bytes=0-1'})).status_code == 403
+    assert (await client.get(url, headers={'Range': 'bytes=0-1'})).status_code == 401
