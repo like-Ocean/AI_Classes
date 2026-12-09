@@ -3,7 +3,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from models import CourseApplication, CourseEnrollment
-from models.Enums import ApplicationStatus
+from models.common import ApplicationStatus
 
 
 async def test_approve_application_creates_enrollment(

@@ -2,7 +2,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_
 from sqlalchemy.orm import selectinload
 from models import CourseEnrollment, CourseApplication, CourseProgress
-from models.Enums import ApplicationStatus
+from models.common import ApplicationStatus
 from typing import List, Optional
 
 

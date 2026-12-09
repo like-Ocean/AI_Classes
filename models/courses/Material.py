@@ -3,7 +3,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import Integer, String, Text, ForeignKey
 from sqlalchemy import Enum as SAEnum
 from core.database import Base
-from .Enums import MaterialType
+from ..common import MaterialType
 
 
 class Material(Base):

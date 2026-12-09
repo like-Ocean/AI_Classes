@@ -2,7 +2,7 @@ import pytest
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from models import CourseEditor, Post, Role, User
-from models.Enums import RoleType
+from models.common import RoleType
 
 
 async def _create_post(client, user, *, audience="global", course_id=None, title="Title", body="Body"):

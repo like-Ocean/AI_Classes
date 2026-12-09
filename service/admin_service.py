@@ -3,7 +3,7 @@ from sqlalchemy import select, func, or_
 from fastapi import HTTPException, status
 from typing import Optional
 from models import User, Role, Course, CourseEnrollment, CourseApplication
-from models.Enums import RoleType
+from models.common import RoleType
 from core.security import get_password_hash
 from core.email_service import send_teacher_role_change_email
 from schemas.admin import (

@@ -9,12 +9,12 @@ from schemas.homework import (
     HomeworkSubmissionResponse, HomeworkReviewRequest,
     PaginatedHomeworkSubmissionsResponse,
 )
-from models.Enums import HomeworkSubmissionStatus, HomeworkReviewResult
+from models.common import HomeworkSubmissionStatus, HomeworkReviewResult
 from service import homework_service, code_homework_service
 from schemas.code_homework import Runtime
 from schemas.homework import CodeLessonCreate
 from schemas.course import MaterialCreateRequest
-from models.Enums import MaterialType
+from models.common import MaterialType
 from service.material_service import create_material
 
 

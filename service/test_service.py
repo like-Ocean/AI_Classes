@@ -3,7 +3,7 @@ from sqlalchemy import select, and_
 from sqlalchemy.orm import selectinload
 from fastapi import HTTPException, status
 from models import Test, Question, AnswerOption, Material, User, Module
-from models.Enums import QuestionType
+from models.common import QuestionType
 from schemas.tests import (
     TestCreateRequest, TestUpdateRequest,
     QuestionCreateRequest, QuestionUpdateRequest,

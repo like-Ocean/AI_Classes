@@ -9,7 +9,7 @@ from helpers.posts.posts_helper import (
     escape_like, to_response, get_author, load_post_for_manage,
 )
 from models import User, Course, Post
-from models.Enums import PostAudience, RoleType
+from models.common import PostAudience, RoleType
 from schemas.posts import (
     PostCreateRequest, PostUpdateRequest,
     PostResponse, PaginatedPostsResponse,

@@ -17,7 +17,7 @@ from models import (
     Test, Question, TestAttempt, QuestionAttempt,
     Material, Module, User, LessonProgress
 )
-from models.Enums import QuestionType
+from models.common import QuestionType
 from AI.feedback import generate_feedback_for_attempt
 
 

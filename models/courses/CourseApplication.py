@@ -3,7 +3,7 @@ from datetime import datetime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import Integer, ForeignKey, DateTime, text, Enum as SAEnum
 from core.database import Base
-from .Enums import ApplicationStatus
+from ..common import ApplicationStatus
 
 
 class CourseApplication(Base):

@@ -6,7 +6,7 @@ from sqlalchemy import select
 from core.database import get_db
 from core.security import decode_token
 from models import User, Role
-from models.Enums import RoleType
+from models.common import RoleType
 
 security = HTTPBearer(auto_error=False)
 

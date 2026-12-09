@@ -1,7 +1,7 @@
 from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
 from datetime import datetime
-from models.Enums import QuestionType
+from models.common import QuestionType
 from schemas.base import ORMModel
 
 

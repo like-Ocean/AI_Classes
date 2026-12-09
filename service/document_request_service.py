@@ -3,8 +3,8 @@ from sqlalchemy import func, insert, literal, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models import User
-from models.document_request import DocumentRecipient as Recipient
-from models.document_request import DocumentRequest as Document
+from models.documents import DocumentRecipient as Recipient
+from models.documents import DocumentRequest as Document
 from schemas.document_request import PublishDetails
 
 

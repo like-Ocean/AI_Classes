@@ -3,7 +3,7 @@ from typing import Optional, List
 from datetime import datetime
 from schemas.course import CourseResponse, MaterialFileInfo, ModuleResponse
 from schemas.user import UserResponse
-from models.Enums import ApplicationStatus, MaterialType
+from models.common import ApplicationStatus, MaterialType
 from schemas.common import TestBriefInfo
 from schemas.base import ORMModel, PaginationMeta
 

@@ -3,7 +3,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from models import User, Role, Course, CourseEditor, CourseEnrollment, Post
-from models.Enums import PostAudience, RoleType
+from models.common import PostAudience, RoleType
 from schemas.posts import PostResponse
 
 

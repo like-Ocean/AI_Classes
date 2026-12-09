@@ -5,7 +5,7 @@ from core.database import get_db
 from core.dependencies import get_current_teacher
 from service import file_service, material_service, editor_service, application_service, course_service
 from models import User
-from models.Enums import ApplicationStatus
+from models.common import ApplicationStatus
 from schemas.course import AddEditorRequest, EditorResponse, PaginatedEditorsResponse
 from schemas.student import (
     CourseApplicationDetailResponse,

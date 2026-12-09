@@ -4,7 +4,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import Integer, Text, ForeignKey
 from sqlalchemy import Enum as SAEnum
 from core.database import Base
-from .Enums import QuestionType
+from ..common import QuestionType
 
 
 if TYPE_CHECKING:

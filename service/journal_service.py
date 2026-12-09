@@ -9,7 +9,7 @@ from helpers.journal.journal_helper import (
 )
 from helpers.journal.csv_helper import render_csv
 from models import CourseEnrollment, JournalAttendance, JournalGrade, JournalHistory, JournalSession, Role, User
-from models.Enums import RoleType
+from models.common import RoleType
 from schemas.journal import SessionCreate
 from helpers.journal.time_helper import normalize_session_time
 from service.course_service import check_course_access

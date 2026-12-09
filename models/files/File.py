@@ -5,8 +5,8 @@ from typing import List, TYPE_CHECKING
 from core.database import Base
 
 if TYPE_CHECKING:
-    from .MaterialFile import MaterialFile
-    from .HomeworkSubmissionFile import HomeworkSubmissionFile
+    from ..courses import MaterialFile
+    from ..homework import HomeworkSubmissionFile
 
 
 class File(Base):

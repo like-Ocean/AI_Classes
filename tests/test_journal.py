@@ -7,7 +7,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 
 from models import CourseEditor, CourseEnrollment, JournalAttendance, JournalGrade, JournalHistory, JournalSession, Role, User
-from models.Enums import RoleType
+from models.common import RoleType
 
 
 @pytest.fixture

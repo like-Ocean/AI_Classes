@@ -9,7 +9,7 @@ from models import (
     CourseEnrollment, CourseProgress, LessonProgress, Test,
     TestAttempt, HomeworkAssignment, HomeworkSubmission,
 )
-from models.Enums import RoleType
+from models.common import RoleType
 from helpers.general.common_helper import _build_full_name
 from helpers.students.formatters import format_progress_data
 from schemas.enums import CourseRoleFilter

@@ -7,7 +7,7 @@ from models import (
     HomeworkSubmission, HomeworkSubmissionFile, Material, MaterialFile,
     Module, Role, User
 )
-from models.Enums import RoleType
+from models.common import RoleType
 
 
 async def get_file_or_404(file_id: int, db: AsyncSession) -> File:

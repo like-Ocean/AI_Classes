@@ -5,7 +5,7 @@ from core.database import get_db
 from core.dependencies import get_current_user
 from service import student_service, application_service
 from models import User
-from models.Enums import ApplicationStatus
+from models.common import ApplicationStatus
 from schemas.student import (
     CourseApplicationResponse, PaginatedCoursesResponse,
     MyCoursesResponse, MyCoursesProgressResponse,

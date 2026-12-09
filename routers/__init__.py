@@ -11,6 +11,7 @@ from .files import files_route
 from .posts import posts_route
 from .course_theme import course_theme_route
 from .journal import journal_route
+from .jobs import jobs_route
 
 routes = [
     document_requests.router,
@@ -26,4 +27,5 @@ routes = [
     posts_route.posts_router,
     course_theme_route.theme_router,
     journal_route.journal_router,
+    jobs_route.jobs_router,
 ]

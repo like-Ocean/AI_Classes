@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from core.config import settings
 from helpers.teacher.homework_helper import get_assignment_with_context_for_student
 from models import CourseEnrollment, HomeworkAssignment, HomeworkSubmission, User
-from models.Enums import HomeworkReviewResult, HomeworkSubmissionStatus
+from models.common import HomeworkReviewResult, HomeworkSubmissionStatus
 from schemas.code_homework import CaseResult, CodeHomework, Execution, Runtime
 
 

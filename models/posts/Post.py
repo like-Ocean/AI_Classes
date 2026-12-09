@@ -3,7 +3,7 @@ from typing import Optional
 from sqlalchemy import Integer, String, Text, ForeignKey, DateTime, Enum as SAEnum, text, CheckConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from core.database import Base
-from models.Enums import PostAudience
+from models.common import PostAudience
 
 
 class Post(Base):

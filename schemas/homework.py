@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Optional, List
 from pydantic import BaseModel, Field, model_validator
 from schemas.code_homework import CodeHomework, PublicCodeHomework, CaseResult
-from models.Enums import (
+from models.common import (
     HomeworkSubmissionFormat,
     HomeworkSubmissionStatus, HomeworkReviewResult
 )

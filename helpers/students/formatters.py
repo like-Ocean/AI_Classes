@@ -1,6 +1,6 @@
 from typing import Dict, Optional
 from models import CourseProgress, Course
-from models.Enums import ApplicationStatus
+from models.common import ApplicationStatus
 
 
 def format_progress_data(progress: CourseProgress) -> Optional[Dict]:

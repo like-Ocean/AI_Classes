@@ -26,7 +26,7 @@ from core.security import get_password_hash
 from main import app
 from models import File, Role, User
 from models import Test as DBTest
-from models.Enums import RoleType
+from models.common import RoleType
 from tests.helpers import DEFAULT_PASSWORD, CourseSetup, UserInfo
 
 

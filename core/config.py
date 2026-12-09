@@ -1,5 +1,6 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import Literal
+from pydantic import Field
 
 
 class Settings(BaseSettings):
@@ -45,6 +46,16 @@ class Settings(BaseSettings):
     ]
 
     CODE_RUNNER_URL: str | None = None
+
+    # Persistent PostgreSQL worker queue
+    WORKER_ID: str = Field(default="", max_length=128)
+    WORKER_CONCURRENCY: int = Field(default=1, ge=1, le=8)
+    WORKER_POLL_SECONDS: float = Field(default=1.0, ge=0.1, le=60)
+    WORKER_LEASE_SECONDS: int = Field(default=30, ge=15, le=600)
+    WORKER_MAX_ATTEMPTS: int = Field(default=3, ge=1, le=10)
+    WORKER_RETRY_BASE_SECONDS: int = Field(default=5, ge=1, le=300)
+    WORKER_JOB_TIMEOUT: int = Field(default=120, ge=1, le=86400)
+    WORKER_SHUTDOWN_GRACE: int = Field(default=20, ge=1, le=300)
 
     # OpenAI-compatible chat providers
     AI_PROVIDER: Literal["timeweb", "openrouter"] = "timeweb"

@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update
 from fastapi import HTTPException, status
 from models import User, Role, RefreshToken
-from models.Enums import RoleType
+from models.common import RoleType
 from core.security import (
     verify_password, get_password_hash,
     create_access_token, create_refresh_token,

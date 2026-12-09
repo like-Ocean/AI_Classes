@@ -23,12 +23,15 @@ services:
 
   app:
     build: .
+    image: ai_classes_api:local
     container_name: ai_classes_app
     restart: always
     env_file: .env
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     ports:
       - "8000:8000"
     volumes:
@@ -36,10 +39,58 @@ services:
     environment:
       DB_HOST: db
       APP_HOST: "0.0.0.0"
-    command: sh -c "alembic upgrade head && uvicorn main:app --host 0.0.0.0 --port 8000"
+    command: uvicorn main:app --host 0.0.0.0 --port 8000
     networks:
       - internal
       - shared-net
+
+  migrate:
+    build: .
+    image: ai_classes_api:local
+    env_file: .env
+    environment:
+      DB_HOST: db
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./:/app:ro
+    command: alembic upgrade head
+    restart: "no"
+    networks:
+      - internal
+
+  worker:
+    build: .
+    image: ai_classes_api:local
+    container_name: ai_classes_worker
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_HOST: db
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - ./:/app:ro
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cpus: "1.0"
+    mem_limit: 1g
+    pids_limit: 128
+    stop_grace_period: 30s
+    command: python -m worker
+    healthcheck:
+      test: ["CMD", "python", "-m", "worker.health"]
+      interval: 10s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - internal
 
 networks:
   internal:

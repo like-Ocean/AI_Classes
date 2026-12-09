@@ -2,7 +2,7 @@ from pydantic import BaseModel, Field, field_validator
 from typing import Optional, List
 from datetime import datetime
 from enum import Enum
-from models.Enums import MaterialType
+from models.common import MaterialType
 from schemas.user import UserResponse
 from schemas.file import FileResponse
 from schemas.common import TestBriefInfo

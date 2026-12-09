@@ -2,8 +2,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from core.database import AsyncSessionLocal
 from models import Role
-from models.Enums import RoleType
-from models.User import User
+from models.common import RoleType
+from models.users import User
 from core.config import settings
 from core.security import get_password_hash
 

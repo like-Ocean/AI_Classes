@@ -6,7 +6,7 @@ from core.database import get_db
 from core.dependencies import get_current_admin
 from service import admin_service
 from models import User
-from models.Enums import RoleType
+from models.common import RoleType
 from schemas.admin import (
     CreateUserRequest, UpdateUserRequest, UserListResponse, PaginatedUsersResponse,
     StatisticsResponse, ChangeUserRoleRequest

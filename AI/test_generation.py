@@ -6,7 +6,7 @@ from typing import List, Optional
 from sqlalchemy.orm import selectinload
 from fastapi import HTTPException, status
 from models import Test, Question, AnswerOption, Material, User, Module
-from models.Enums import QuestionType
+from models.common import QuestionType
 from service.course_service import check_course_access
 import logging
 

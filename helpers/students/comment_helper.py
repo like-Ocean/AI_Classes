@@ -4,7 +4,7 @@ from sqlalchemy import select, and_, func
 from fastapi import HTTPException, status
 
 from models import User, Role, Material, Module, Test, Comment, CommentReaction
-from models.Enums import RoleType
+from models.common import RoleType
 from helpers.students.access_helper import require_course_enrollment
 from schemas.comments import CommentResponse
 

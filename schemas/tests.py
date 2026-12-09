@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field
 from typing import Optional, List
-from models.Enums import QuestionType
+from models.common import QuestionType
 from schemas.base import ORMModel, PaginationMeta
 
 

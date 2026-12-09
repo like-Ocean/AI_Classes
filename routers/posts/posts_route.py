@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from core.database import get_db
 from core.dependencies import get_current_user
 from models import User
-from models.Enums import PostAudience
+from models.common import PostAudience
 from schemas.auth import MessageResponse
 from schemas.posts import (
     PostCreateRequest, PostUpdateRequest,

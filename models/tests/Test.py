@@ -5,8 +5,8 @@ from core.database import Base
 
 
 if TYPE_CHECKING:
-    from .Comment import Comment
-    from .Material import Material
+    from ..comments import Comment
+    from ..courses import Material
     from .Question import Question
     from .TestAttempt import TestAttempt
 

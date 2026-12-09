@@ -11,7 +11,7 @@ from starlette import status
 from helpers.students.access_helper import check_course_enrollment
 from helpers.students.course_loader import load_course_with_creator
 from models import User, CourseApplication, Course, CourseEnrollment
-from models.Enums import ApplicationStatus
+from models.common import ApplicationStatus
 from service.course_service import check_course_access
 
 

@@ -10,7 +10,7 @@ from models import (
     User, HomeworkAssignment, HomeworkSubmission,
     HomeworkSubmissionFile,
 )
-from models.Enums import (
+from models.common import (
     HomeworkSubmissionFormat, HomeworkSubmissionStatus,
     HomeworkReviewResult,
 )

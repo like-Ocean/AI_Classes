@@ -7,7 +7,7 @@ from sqlalchemy import delete, func, select
 
 from helpers.course_theme.course_theme_helper import contrast_ratio
 from models import Course, CourseEditor, CourseTheme, File, Role, User
-from models.Enums import RoleType
+from models.common import RoleType
 
 PALETTE = {'primary': '#1d4ed8', 'background': '#ffffff', 'accent': '#7e22ce'}
 DARK = {'primary': '#FFFFFF', 'background': '#000000', 'accent': '#FFFF00'}

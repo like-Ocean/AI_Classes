@@ -5,7 +5,7 @@ from models import (
     User, Module, Material,
     HomeworkAssignment, HomeworkSubmission, LessonProgress,
 )
-from models.Enums import (HomeworkSubmissionFormat)
+from models.common import (HomeworkSubmissionFormat)
 from helpers.general.common_helper import _build_full_name
 from helpers.students.access_helper import require_course_enrollment
 from helpers.students.progress_helper import update_course_progress_record
