@@ -1,3 +1,4 @@
+from .MaterialTranscription import MaterialTranscription
 from .Course import Course
 from .Module import Module
 from .Material import Material
@@ -10,6 +11,7 @@ from .LessonProgress import LessonProgress
 from .CourseTheme import CourseTheme
 
 __all__ = [
+    "MaterialTranscription",
     "Course",
     "Module",
     "Material",

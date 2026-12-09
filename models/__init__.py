@@ -5,6 +5,7 @@ from .courses import (
     Module,
     Material,
     MaterialFile,
+    MaterialTranscription,
     CourseEditor,
     CourseEnrollment,
     CourseApplication,
@@ -12,7 +13,7 @@ from .courses import (
     LessonProgress,
     CourseTheme,
 )
-from .files import File
+from .files import File, PresentationArtifact, TranscriptionArtifact
 from .tests import Test, Question, AnswerOption, TestAttempt, QuestionAttempt, TestAttemptFeedback
 from .homework import HomeworkAssignment, HomeworkSubmission, HomeworkSubmissionFile
 from .comments import Comment, CommentReaction
@@ -32,6 +33,7 @@ __all__ = [
     "Module",
     "Material",
     "MaterialFile",
+    "MaterialTranscription",
     "CourseEditor",
     "CourseEnrollment",
     "CourseApplication",
@@ -39,6 +41,8 @@ __all__ = [
     "LessonProgress",
     "CourseTheme",
     "File",
+    "TranscriptionArtifact",
+    "PresentationArtifact",
     "Test",
     "Question",
     "AnswerOption",

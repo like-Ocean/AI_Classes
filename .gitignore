@@ -186,3 +186,6 @@ uploads/
 
 /План ВКР.docx
 /Техплан_разработки.md
+processed/
+worker_models/
+/README_DEV.md

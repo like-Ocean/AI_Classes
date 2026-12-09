@@ -4,29 +4,19 @@ import os
 
 async def process_single_file(
         file_path: str, file_extension: str,
-        document_processor, transcription_service
+        document_processor
 ) -> Tuple[Optional[str], Optional[str]]:
     """
     Returns:
         Tuple[text_content, transcript] - текст из документа/транскрипция из видео
     """
-    VIDEO_AUDIO_EXTENSIONS = ['.mp4', '.webm', '.avi', '.mov', '.mp3', '.wav']
     IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.gif', '.svg', '.webp']
 
     if not os.path.exists(file_path):
         print(f"❌ File not found: {file_path}")
         return None, None
 
-    if file_extension in VIDEO_AUDIO_EXTENSIONS:
-        print(f"🎬 Transcribing: {os.path.basename(file_path)}")
-        try:
-            transcript = await transcription_service.transcribe_video(file_path, language='ru')
-            return None, transcript if transcript else None
-        except Exception as e:
-            print(f"❌ Transcription error: {str(e)}")
-            return None, None
-
-    elif file_extension in IMAGE_EXTENSIONS or file_extension in ['.pdf', '.docx', '.doc', '.txt']:
+    if file_extension in IMAGE_EXTENSIONS or file_extension in ['.pdf', '.docx', '.doc', '.txt']:
         file_type = "image" if file_extension in IMAGE_EXTENSIONS else "document"
         print(f"📄 Processing {file_type}: {os.path.basename(file_path)}")
         try:

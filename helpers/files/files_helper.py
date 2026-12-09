@@ -6,13 +6,13 @@ from sqlalchemy.orm import selectinload
 from starlette import status
 from models import Module, Material, File, MaterialFile
 from AI.document_processor import document_processor
-from AI.transcription_service import transcription_service
 from core.config import settings
 from .file_processing_helper import combine_contents, process_single_file
+from helpers.transcriptions.transcription_helper import is_media
 
 
-async def get_material(db, material_id: int, module_id: int, course_id: int):
-    result = await db.execute(
+async def get_material(db, material_id: int, module_id: int, course_id: int, *, lock=False):
+    statement = (
         select(Material)
         .join(Module)
         .where(
@@ -23,6 +23,9 @@ async def get_material(db, material_id: int, module_id: int, course_id: int):
             )
         )
     )
+    if lock:
+        statement = statement.with_for_update(of=Material)
+    result = await db.execute(statement)
     material = result.scalar_one_or_none()
     if not material:
         raise HTTPException(
@@ -71,11 +74,13 @@ async def process_files(db, material_id: int, files: List[File]):
         file_path = os.path.join(settings.UPLOAD_DIR, file.filename)
         file_extension = os.path.splitext(file.filename)[1].lower()
 
+        if is_media(file.original_filename):
+            continue
+
         text, transcript = await process_single_file(
             file_path,
             file_extension,
-            document_processor,
-            transcription_service
+            document_processor
         )
 
         if text:

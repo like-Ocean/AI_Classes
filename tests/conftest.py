@@ -104,6 +104,11 @@ def upload_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     directory = tmp_path / "uploads"
     directory.mkdir()
     monkeypatch.setattr(settings, "UPLOAD_DIR", str(directory))
+    monkeypatch.setattr(settings, "PROCESSED_DIR", str(tmp_path / "processed"))
+    monkeypatch.setattr(settings, "TRANSCRIPTION_MODEL_DIR", str(tmp_path / "models"))
+    monkeypatch.setattr(settings, "PRESENTATION_WORK_DIR", str(tmp_path / "work"))
+    monkeypatch.setattr(settings, "TRANSCRIPTION_WORK_DIR", str(tmp_path / "work"))
+    monkeypatch.setattr(settings, "PRESENTATION_MIN_FREE_BYTES", 0)
     return directory
 
 

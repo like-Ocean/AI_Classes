@@ -87,6 +87,7 @@ async def update_material(
     result = await db.execute(
         select(Material)
         .join(Module)
+        .with_for_update(of=Material)
         .where(
             and_(
                 Material.id == material_id,
@@ -134,6 +135,7 @@ async def delete_material(
     result = await db.execute(
         select(Material)
         .join(Module)
+        .with_for_update(of=Material)
         .where(
             and_(
                 Material.id == material_id,
@@ -161,7 +163,7 @@ async def attach_files_to_material(
     user: User, db: AsyncSession
 ):
     await check_course_access(course_id, user, db)
-    material = await get_material(db, material_id, module_id, course_id)
+    material = await get_material(db, material_id, module_id, course_id, lock=True)
     files = await get_files(db, file_ids)
     from service.file_access_service import require_file_attachment_access
     for file in files:
@@ -173,6 +175,16 @@ async def attach_files_to_material(
         await update_material_content(
             material, extracted_texts, transcriptions
         )
+    from service.transcription_service import enqueue_transcription, apply_cached_transcription
+    from helpers.transcriptions.transcription_helper import is_media
+    from service.presentation_service import enqueue_conversion
+    await db.flush()
+    for file in sorted(files, key=lambda item: item.id):
+        if file.original_filename.lower().endswith('.pptx'):
+            await enqueue_conversion(file.id, user, db, commit=False)
+        elif is_media(file.original_filename):
+            await enqueue_transcription(file.id, user, db, commit=False)
+            await apply_cached_transcription(material, file, db)
     await db.commit()
     await db.refresh(material)
 
@@ -188,6 +200,7 @@ async def detach_file_from_material(
     result = await db.execute(
         select(Material)
         .join(Module)
+        .with_for_update(of=Material)
         .where(
             and_(
                 Material.id == material_id,

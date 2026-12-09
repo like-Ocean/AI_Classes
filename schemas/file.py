@@ -1,7 +1,8 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, computed_field
 from datetime import datetime
 from typing import List
 from schemas.base import ORMModel
+from helpers.transcriptions.transcription_helper import is_media
 
 
 class FileResponse(ORMModel):
@@ -12,6 +13,21 @@ class FileResponse(ORMModel):
     file_size: int
     mime_type: str
     uploaded_at: datetime
+
+    @computed_field
+    @property
+    def presentation_status_url(self) -> str | None:
+        if self.original_filename.lower().endswith(".pptx"):
+            return f"/api/files/{self.id}/presentation"
+        return None
+
+    @computed_field
+    @property
+    def transcription_status_url(self) -> str | None:
+        if is_media(self.original_filename):
+            return f"/api/files/{self.id}/transcription"
+        return None
+
 
 class MaterialFileResponse(ORMModel):
     id: int

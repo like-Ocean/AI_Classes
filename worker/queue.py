@@ -5,8 +5,11 @@ from sqlalchemy import func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 
 from core.config import settings
-from helpers.jobs.job_helper import ClaimedJob, ERROR_MESSAGES, retry_delay
-from models import Job, JobAttempt, WorkerHeartbeat
+from helpers.jobs.job_helper import ClaimedJob, ERROR_MESSAGES, LeaseLost, retry_delay
+from models import File, Job, JobAttempt, Material, MaterialFile, PresentationArtifact, TranscriptionArtifact, WorkerHeartbeat
+from helpers.transcriptions.material_helper import apply_transcript
+from helpers.transcriptions.transcription_helper import TranscriptionDraft, transcription_result
+from helpers.presentations.presentation_helper import PresentationDraft, artifact_result
 
 # All worker instances share admission/recovery in a short transaction.
 QUEUE_LOCK = 719202614
@@ -94,16 +97,54 @@ class PostgresQueue:
             return result.rowcount == 1
 
     async def finish(self, claimed, result):
-        if not isinstance(result, dict):
+        if not isinstance(result, (dict, PresentationDraft, TranscriptionDraft)):
             raise ValueError('Handlers must return metadata objects')
         async with self.session_factory() as db:
             async with db.begin():
+                materials = []
+                if isinstance(result, TranscriptionDraft):
+                    # Lock order matches attachment/edit/detachment: material -> file -> job.
+                    materials = (await db.scalars(select(Material).join(MaterialFile).where(
+                        MaterialFile.file_id == result.source_file_id).order_by(Material.id)
+                        .with_for_update(of=Material))).unique().all()
+                if isinstance(result, (PresentationDraft, TranscriptionDraft)):
+                    source = await db.scalar(select(File).where(File.id == result.source_file_id).with_for_update())
+                    if source is None or (source.file_hash, source.file_size) != (result.source_hash, result.source_size):
+                        return False
                 job = await db.scalar(select(Job).where(*self._owned(claimed)).with_for_update())
                 if job is None:
                     return False
                 now = await db.scalar(select(func.clock_timestamp()))
                 if job.lease_expires_at <= now:
                     return False
+                if isinstance(result, PresentationDraft):
+                    if job.type != 'presentation.pdf' or job.payload != {
+                        'file_id': result.source_file_id, 'expected_hash': result.source_hash,
+                        'expected_size': result.source_size, 'converter_version': result.converter_version,
+                    }:
+                        raise ValueError('Presentation result does not match the task')
+                    values = result.model_dump()
+                    values['job_id'] = job.id
+                    await db.execute(insert(PresentationArtifact).values(**values).on_conflict_do_update(
+                        constraint='uq_presentation_source_version', set_=values))
+                    result = artifact_result(result)
+                if isinstance(result, TranscriptionDraft):
+                    if job.type != 'audio.transcribe' or job.payload != {
+                        'file_id': result.source_file_id, 'expected_hash': result.source_hash,
+                        'expected_size': result.source_size, 'profile': result.profile,
+                    }:
+                        raise ValueError('Transcription result does not match the task')
+                    values = result.model_dump()
+                    values['job_id'] = job.id
+                    await db.execute(insert(TranscriptionArtifact).values(**values).on_conflict_do_update(
+                        constraint='uq_transcription_source_profile', set_=values))
+                    for material in materials:
+                        await apply_transcript(db, material, source.id, result, result.document)
+                    result = transcription_result(result)
+                await db.flush()
+                now = await db.scalar(select(func.clock_timestamp()))
+                if job.lease_expires_at <= now:
+                    raise LeaseLost()
                 await self._end_attempt(db, job, 'done', now)
                 job.status, job.result = 'done', result
                 job.finished_at = job.updated_at = now

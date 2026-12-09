@@ -37,12 +37,13 @@ class Settings(BaseSettings):
 
     # File storage
     UPLOAD_DIR: str = "uploads"
+    PROCESSED_DIR: str = "processed"
     MAX_FILE_SIZE: int = 100 * 1024 * 1024  # 100MB
     ALLOWED_EXTENSIONS: list = [
         ".pdf", ".doc", ".docx", ".txt", ".md",
         ".jpg", ".jpeg", ".png", ".gif", ".svg", ".webp",
         ".mp4", ".webm", ".avi", ".mov", '.mp3', '.wav',
-        ".zip", ".rar"
+        ".zip", ".rar", ".pptx"
     ]
 
     CODE_RUNNER_URL: str | None = None
@@ -56,6 +57,30 @@ class Settings(BaseSettings):
     WORKER_RETRY_BASE_SECONDS: int = Field(default=5, ge=1, le=300)
     WORKER_JOB_TIMEOUT: int = Field(default=120, ge=1, le=86400)
     WORKER_SHUTDOWN_GRACE: int = Field(default=20, ge=1, le=300)
+
+    # PPTX -> PDF processing profile; bump the version when rendering changes.
+    PRESENTATION_CONVERTER_VERSION: str = Field(default="libreoffice-pdf-v1", max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
+    LIBREOFFICE_BIN: str = "soffice"
+    PRESENTATION_WORK_DIR: str = "processed/.work"
+    PRESENTATION_SANDBOX_UID: int | None = Field(default=None, ge=1000)
+    PRESENTATION_TIMEOUT_SECONDS: int = Field(default=90, ge=5, le=600)
+    PRESENTATION_MAX_SLIDES: int = Field(default=500, ge=1, le=2000)
+    PRESENTATION_MAX_OUTPUT_BYTES: int = Field(default=200 * 1024 * 1024, ge=1024)
+    PRESENTATION_MIN_FREE_BYTES: int = Field(default=128 * 1024 * 1024, ge=0)
+
+    # Audio/video transcription in a cancellable worker subprocess.
+    TRANSCRIPTION_VERSION: str = Field(default="faster-whisper-v1", max_length=64)
+    TRANSCRIPTION_MODEL: Literal["tiny", "base", "small"] = "base"
+    TRANSCRIPTION_LANGUAGE: Literal["ru", "en", "auto"] = "ru"
+    TRANSCRIPTION_MODEL_DIR: str = "worker_models"
+    TRANSCRIPTION_WORK_DIR: str = "processed/.work"
+    TRANSCRIPTION_SANDBOX_UID: int | None = Field(default=None, ge=1000)
+    TRANSCRIPTION_LOCAL_FILES_ONLY: bool = False
+    TRANSCRIPTION_TIMEOUT_SECONDS: int = Field(default=1800, ge=5, le=86400)
+    TRANSCRIPTION_MAX_DURATION_SECONDS: int = Field(default=3600, ge=1, le=14400)
+    TRANSCRIPTION_MAX_SEGMENTS: int = Field(default=10000, ge=1, le=100000)
+    TRANSCRIPTION_MAX_TEXT_CHARS: int = Field(default=1000000, ge=1, le=10000000)
+    TRANSCRIPTION_MAX_OUTPUT_BYTES: int = Field(default=8 * 1024 * 1024, ge=1024)
 
     # OpenAI-compatible chat providers
     AI_PROVIDER: Literal["timeweb", "openrouter"] = "timeweb"

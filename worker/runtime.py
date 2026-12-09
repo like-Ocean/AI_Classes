@@ -33,8 +33,10 @@ class Worker:
 
     async def execute(self, claimed):
         handler = self.handlers[claimed.type]
+        timeout = (self.config.TRANSCRIPTION_TIMEOUT_SECONDS + 30 if claimed.type == 'audio.transcribe'
+                   else self.config.WORKER_JOB_TIMEOUT)
         work = asyncio.create_task(asyncio.wait_for(
-            handler(claimed.payload, self.queue.session_factory, self.config), self.config.WORKER_JOB_TIMEOUT))
+            handler(claimed.payload, self.queue.session_factory, self.config), timeout))
         heartbeat = asyncio.create_task(self._maintain_lease(claimed))
         try:
             done, _ = await asyncio.wait((work, heartbeat), return_when=asyncio.FIRST_COMPLETED)

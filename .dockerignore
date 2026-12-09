@@ -19,3 +19,6 @@ postgres_data
 *.log
 alembic/versions/__pycache__
 h5p-player/
+
+processed/
+worker_models/

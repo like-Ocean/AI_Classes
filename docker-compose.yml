@@ -61,23 +61,39 @@ services:
       - internal
 
   worker:
-    build: .
-    image: ai_classes_api:local
+    build:
+      context: .
+      target: media-worker
+    image: ai_classes_worker:local
+    init: true
     container_name: ai_classes_worker
     restart: unless-stopped
     env_file: .env
     environment:
       DB_HOST: db
+      UPLOAD_DIR: /app/uploads
+      PROCESSED_DIR: /app/processed
+      PRESENTATION_WORK_DIR: /work
+      TRANSCRIPTION_MODEL_DIR: /models
+      TRANSCRIPTION_WORK_DIR: /work
+      TRANSCRIPTION_SANDBOX_UID: "10001"
+      PRESENTATION_SANDBOX_UID: "10001"
+      LIBREOFFICE_BIN: /usr/bin/libreoffice
     depends_on:
       db:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
     volumes:
-      - ./:/app:ro
+      - ./uploads:/root/uploads:ro
+      - ./processed:/root/processed
+      - ./worker_models:/models
     read_only: true
+    security_opt:
+      - no-new-privileges:true
     tmpfs:
       - /tmp:size=64m
+      - /work:size=512m,mode=0711
     cpus: "1.0"
     mem_limit: 1g
     pids_limit: 128

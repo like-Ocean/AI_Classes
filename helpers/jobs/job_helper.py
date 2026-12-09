@@ -11,7 +11,22 @@ ERROR_MESSAGES = {
     'file_integrity': 'File contents do not match the stored hash or size',
     'invalid_file_path': 'File is outside the managed storage',
     'file_io': 'File could not be read',
+    'invalid_payload': 'Task payload is invalid',
     'handler_error': 'Task handler failed',
+    'invalid_media': 'File does not contain supported audio',
+    'transcription_limit': 'Audio or transcription exceeds processing limits',
+    'transcription_failed': 'Audio transcription failed',
+    'transcription_profile': 'Worker does not support this transcription profile',
+    'model_unavailable': 'Speech recognition model is unavailable',
+    'invalid_transcription': 'Speech recognition output is invalid',
+    'invalid_presentation': 'File is not a supported PPTX presentation',
+    'unsupported_presentation': 'Presentation contains unsupported active or external content',
+    'presentation_limit': 'Presentation exceeds processing limits',
+    'converter_unavailable': 'Presentation converter is unavailable',
+    'converter_failed': 'Presentation conversion failed',
+    'converter_version': 'Worker does not support this converter profile',
+    'invalid_pdf': 'Converter did not produce a complete valid PDF',
+    'storage_full': 'Not enough space for presentation processing',
 }
 
 
