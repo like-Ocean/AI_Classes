@@ -13,7 +13,7 @@ from .courses import (
     LessonProgress,
     CourseTheme,
 )
-from .files import File, PresentationArtifact, TranscriptionArtifact
+from .files import File, PresentationArtifact, TranscriptionArtifact, LectureSummaryArtifact
 from .tests import Test, Question, AnswerOption, TestAttempt, QuestionAttempt, TestAttemptFeedback
 from .homework import HomeworkAssignment, HomeworkSubmission, HomeworkSubmissionFile
 from .comments import Comment, CommentReaction
@@ -41,6 +41,7 @@ __all__ = [
     "LessonProgress",
     "CourseTheme",
     "File",
+    "LectureSummaryArtifact",
     "TranscriptionArtifact",
     "PresentationArtifact",
     "Test",

@@ -5,6 +5,8 @@ import httpx
 from core.config import settings
 from .prompts import get_test_generation_prompt, get_feedback_prompt
 from .response_schemas import validate_test
+from .summary_prompts import summary_messages
+from .summary_schemas import SummarySection
 
 
 class AIServiceError(RuntimeError):
@@ -66,6 +68,14 @@ class AIService:
             return validate_test(self._parse_json_response(content), num_questions, question_types)
         except (ValueError, TypeError):
             raise AIServiceError('Invalid AI test structure') from None
+
+    async def summarize_lecture(self, data, *, language='ru', combine=False, max_tokens=1600):
+        content = await self._complete(summary_messages(data, language, combine=combine),
+                                       max_tokens=max_tokens, temperature=0.2)
+        try:
+            return SummarySection.model_validate(self._parse_json_response(content))
+        except (ValueError, TypeError):
+            raise AIServiceError('Invalid lecture summary structure') from None
 
     async def generate_feedback(self, **kwargs) -> str:
         return await self._complete([

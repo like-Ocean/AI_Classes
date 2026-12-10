@@ -82,6 +82,19 @@ class Settings(BaseSettings):
     TRANSCRIPTION_MAX_TEXT_CHARS: int = Field(default=1000000, ge=1, le=10000000)
     TRANSCRIPTION_MAX_OUTPUT_BYTES: int = Field(default=8 * 1024 * 1024, ge=1024)
 
+    # Explicit, checkpointed lecture summaries. Same profile in API and worker.
+    SUMMARY_VERSION: str = Field(default="lecture-summary-v1", min_length=1, max_length=64)
+    SUMMARY_LANGUAGE: Literal["ru", "en"] = "ru"
+    SUMMARY_CHUNK_CHARS: int = Field(default=6000, ge=100, le=16000)
+    SUMMARY_REDUCE_CHARS: int = Field(default=12000, ge=8000, le=32000)
+    SUMMARY_MAX_SOURCE_CHARS: int = Field(default=120000, ge=1, le=1000000)
+    SUMMARY_MAX_CHUNKS: int = Field(default=32, ge=1, le=128)
+    SUMMARY_MAX_REQUESTS: int = Field(default=64, ge=1, le=512)
+    SUMMARY_RESPONSE_MAX_TOKENS: int = Field(default=1600, ge=128, le=4000)
+    SUMMARY_REQUEST_TIMEOUT_SECONDS: int = Field(default=60, ge=1, le=300)
+    SUMMARY_TIMEOUT_SECONDS: int = Field(default=1800, ge=5, le=86400)
+    SUMMARY_MAX_OUTPUT_BYTES: int = Field(default=2 * 1024 * 1024, ge=1024)
+
     # OpenAI-compatible chat providers
     AI_PROVIDER: Literal["timeweb", "openrouter"] = "timeweb"
     TIMEWEB_AGENT_ACCESS_ID: str = ""

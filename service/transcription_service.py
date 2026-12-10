@@ -8,6 +8,7 @@ from uuid import uuid4
 from core.config import settings
 from helpers.jobs.job_helper import job_response
 from helpers.transcriptions.material_helper import apply_transcript
+from helpers.transcriptions.subtitle_helper import render_subtitles
 from helpers.transcriptions.storage_helper import read_document
 from helpers.transcriptions.transcription_helper import (
     is_media, transcript_available, transcript_path, transcription_key, transcription_profile, transcription_result,
@@ -109,3 +110,8 @@ async def apply_cached_transcription(material, file, db):
         except Exception:
             return
         await apply_transcript(db, material, file.id, artifact, document)
+
+
+async def get_subtitles(file_id, subtitle_format, user, db):
+    document = await get_transcription(file_id, user, db)
+    return await asyncio.to_thread(render_subtitles, document, subtitle_format)

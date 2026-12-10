@@ -1,3 +1,4 @@
+from .summaries import summaries_router
 from .transcriptions import transcriptions_router
 from .documents import document_requests
 from .auth import auth_route
@@ -15,6 +16,7 @@ from .journal import journal_route
 from .jobs import jobs_route
 
 routes = [
+    summaries_router,
     transcriptions_router,
     document_requests.router,
     auth_route.auth_router,

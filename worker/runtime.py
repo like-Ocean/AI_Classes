@@ -28,12 +28,12 @@ class Worker:
         try:
             await self.queue.fail(claimed, code, permanent=permanent)
         except Exception as error:
-            # The lease will expire and a restarted worker will recover it.
             logger.error('Could not record job %s failure (%s)', claimed.id, type(error).__name__)
 
     async def execute(self, claimed):
         handler = self.handlers[claimed.type]
         timeout = (self.config.TRANSCRIPTION_TIMEOUT_SECONDS + 30 if claimed.type == 'audio.transcribe'
+                   else self.config.SUMMARY_TIMEOUT_SECONDS if claimed.type == 'lecture.summary'
                    else self.config.WORKER_JOB_TIMEOUT)
         work = asyncio.create_task(asyncio.wait_for(
             handler(claimed.payload, self.queue.session_factory, self.config), timeout))

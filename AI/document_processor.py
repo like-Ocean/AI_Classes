@@ -2,7 +2,6 @@ from typing import Optional, List
 from PyPDF2 import PdfReader
 import docx
 import pdfplumber
-from chonkie import SemanticChunker
 
 
 class DocumentProcessor:
@@ -17,6 +16,7 @@ class DocumentProcessor:
             return
 
         try:
+            from chonkie import SemanticChunker
             self.chunker = SemanticChunker(
                 embedding_model="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
                 threshold=0.7,

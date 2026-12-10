@@ -6,10 +6,11 @@ from sqlalchemy.dialects.postgresql import insert
 
 from core.config import settings
 from helpers.jobs.job_helper import ClaimedJob, ERROR_MESSAGES, LeaseLost, retry_delay
-from models import File, Job, JobAttempt, Material, MaterialFile, PresentationArtifact, TranscriptionArtifact, WorkerHeartbeat
+from models import File, Job, JobAttempt, Material, MaterialFile, PresentationArtifact, TranscriptionArtifact, WorkerHeartbeat, LectureSummaryArtifact
 from helpers.transcriptions.material_helper import apply_transcript
 from helpers.transcriptions.transcription_helper import TranscriptionDraft, transcription_result
 from helpers.presentations.presentation_helper import PresentationDraft, artifact_result
+from helpers.summaries.summary_helper import SummaryDraft, summary_result
 
 # All worker instances share admission/recovery in a short transaction.
 QUEUE_LOCK = 719202614
@@ -97,7 +98,7 @@ class PostgresQueue:
             return result.rowcount == 1
 
     async def finish(self, claimed, result):
-        if not isinstance(result, (dict, PresentationDraft, TranscriptionDraft)):
+        if not isinstance(result, (dict, PresentationDraft, TranscriptionDraft, SummaryDraft)):
             raise ValueError('Handlers must return metadata objects')
         async with self.session_factory() as db:
             async with db.begin():
@@ -110,6 +111,14 @@ class PostgresQueue:
                 if isinstance(result, (PresentationDraft, TranscriptionDraft)):
                     source = await db.scalar(select(File).where(File.id == result.source_file_id).with_for_update())
                     if source is None or (source.file_hash, source.file_size) != (result.source_hash, result.source_size):
+                        return False
+                if isinstance(result, SummaryDraft):
+                    source = await db.scalar(select(File).where(File.id == result.source_file_id).with_for_update())
+                    transcription = await db.scalar(select(TranscriptionArtifact).where(
+                        TranscriptionArtifact.id == result.transcription_id).with_for_update())
+                    if (source is None or transcription is None or transcription.source_file_id != source.id or
+                        transcription.sha256 != result.transcription_sha256 or
+                        (transcription.source_hash, transcription.source_size) != (source.file_hash, source.file_size)):
                         return False
                 job = await db.scalar(select(Job).where(*self._owned(claimed)).with_for_update())
                 if job is None:
@@ -141,6 +150,17 @@ class PostgresQueue:
                     for material in materials:
                         await apply_transcript(db, material, source.id, result, result.document)
                     result = transcription_result(result)
+                if isinstance(result, SummaryDraft):
+                    if job.type != 'lecture.summary' or job.payload != {
+                        'file_id': result.source_file_id, 'transcription_id': str(result.transcription_id),
+                        'transcription_sha256': result.transcription_sha256, 'profile': result.profile,
+                    }:
+                        raise ValueError('Summary result does not match the task')
+                    values = result.model_dump()
+                    values['job_id'] = job.id
+                    await db.execute(insert(LectureSummaryArtifact).values(**values).on_conflict_do_update(
+                        constraint='uq_summary_transcription_profile', set_=values))
+                    result = summary_result(result)
                 await db.flush()
                 now = await db.scalar(select(func.clock_timestamp()))
                 if job.lease_expires_at <= now:

@@ -96,5 +96,8 @@ def transcript_available(artifact, root):
 def transcription_result(artifact):
     return {'artifact_id': str(artifact.id), 'file_id': artifact.source_file_id,
             'result_url': f'/api/files/{artifact.source_file_id}/transcription/result',
+            'summary_status_url': f'/api/files/{artifact.source_file_id}/summary',
+            'srt_url': f'/api/files/{artifact.source_file_id}/transcription/subtitles.srt',
+            'vtt_url': f'/api/files/{artifact.source_file_id}/transcription/subtitles.vtt',
             'segment_count': artifact.segment_count, 'duration_seconds': artifact.duration_seconds,
             'language': artifact.language, 'profile': artifact.profile}

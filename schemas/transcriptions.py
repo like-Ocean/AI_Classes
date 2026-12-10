@@ -4,10 +4,16 @@ from pydantic import BaseModel, computed_field
 from helpers.transcriptions.transcription_helper import TranscriptionDocument
 
 
+SubtitleFormat = Literal['srt', 'vtt']
+
+
 class TranscriptionMetadataResponse(BaseModel):
     artifact_id: UUID
     file_id: int
     result_url: str
+    summary_status_url: str
+    srt_url: str
+    vtt_url: str
     segment_count: int
     duration_seconds: float
     language: str
