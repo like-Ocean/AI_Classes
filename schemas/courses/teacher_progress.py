@@ -1,6 +1,6 @@
 from typing import List, Optional
 from pydantic import BaseModel, Field
-from schemas.base import PaginationMeta
+from schemas.common.base import PaginationMeta
 
 
 class StudentProgressRow(BaseModel):

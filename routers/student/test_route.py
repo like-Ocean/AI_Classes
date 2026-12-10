@@ -5,7 +5,7 @@ from core.database import get_db
 from core.dependencies import get_current_user
 from service import student_test_service
 from models import User
-from schemas.student_tests import (
+from schemas.tests.student_tests import (
     TestForStudent, TestAttemptResponse,
     SubmitAnswerRequest, QuestionAttemptResponse,
     TestResultResponse, MyTestAttemptSummary,

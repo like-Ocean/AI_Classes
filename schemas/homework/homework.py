@@ -1,13 +1,13 @@
 from datetime import datetime
 from typing import Optional, List
 from pydantic import BaseModel, Field, model_validator
-from schemas.code_homework import CodeHomework, PublicCodeHomework, CaseResult
+from schemas.homework.code_homework import CodeHomework, PublicCodeHomework, CaseResult
 from models.common import (
     HomeworkSubmissionFormat,
     HomeworkSubmissionStatus, HomeworkReviewResult
 )
-from schemas.file import FileResponse
-from schemas.base import ORMModel, PaginationMeta
+from schemas.files.file import FileResponse
+from schemas.common.base import ORMModel, PaginationMeta
 
 
 class HomeworkCreateRequest(BaseModel):

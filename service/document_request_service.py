@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from models import User
 from models.documents import DocumentRecipient as Recipient
 from models.documents import DocumentRequest as Document
-from schemas.document_request import PublishDetails
+from schemas.documents.document_request import PublishDetails
 
 
 profile_group = func.nullif(func.btrim(User.group_name), "")

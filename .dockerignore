@@ -1,24 +1,31 @@
 .git
 .gitignore
+README_DEV.md
 .env
 .env.*
 .venv
 venv
-__pycache__
-**/__pycache__
-*.pyc
-*.pyo
-*.pyd
 .pytest_cache
 .mypy_cache
 .ruff_cache
 .idea
 .vscode
 uploads
+!helpers/uploads/
+!helpers/uploads/**
+!routers/uploads/
+!routers/uploads/**
 postgres_data
 *.log
-alembic/versions/__pycache__
 h5p-player/
 
 processed/
 worker_models/
+upload_staging/
+
+# Apply after source uploads exceptions.
+__pycache__
+**/__pycache__
+*.pyc
+*.pyo
+*.pyd

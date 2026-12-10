@@ -5,8 +5,8 @@ from core.database import get_db
 from core.dependencies import get_current_user
 from models import User
 from models.common import PostAudience
-from schemas.auth import MessageResponse
-from schemas.posts import (
+from schemas.users.auth import MessageResponse
+from schemas.posts.posts import (
     PostCreateRequest, PostUpdateRequest,
     PostResponse, PaginatedPostsResponse,
 )

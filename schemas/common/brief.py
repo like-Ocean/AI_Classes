@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 from typing import Optional
-from schemas.base import ORMModel
+from schemas.common.base import ORMModel
 
 
 class TestBriefInfo(ORMModel):

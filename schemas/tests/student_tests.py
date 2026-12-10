@@ -2,7 +2,7 @@ from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 from models.common import QuestionType
-from schemas.base import ORMModel
+from schemas.common.base import ORMModel
 
 
 # TEST FOR STUDENT (БЕЗ ПРАВИЛЬНЫХ ОТВЕТОВ)

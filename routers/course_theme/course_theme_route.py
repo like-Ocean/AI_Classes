@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from core.database import get_db
 from core.dependencies import get_current_teacher
 from models import User
-from schemas.course_theme import CourseThemeResponse, CourseThemeUpdate
+from schemas.courses.course_theme import CourseThemeResponse, CourseThemeUpdate
 from service import course_theme_service
 
 theme_router = APIRouter(prefix="/courses", tags=["Course theme"])

@@ -72,6 +72,7 @@ services:
     environment:
       DB_HOST: db
       UPLOAD_DIR: /app/uploads
+      UPLOAD_STAGING_DIR: /root/upload_staging
       PROCESSED_DIR: /app/processed
       PRESENTATION_WORK_DIR: /work
       TRANSCRIPTION_MODEL_DIR: /models
@@ -85,7 +86,8 @@ services:
       migrate:
         condition: service_completed_successfully
     volumes:
-      - ./uploads:/root/uploads:ro
+      - ./uploads:/root/uploads
+      - ./upload_staging:/root/upload_staging
       - ./processed:/root/processed
       - ./worker_models:/models
     read_only: true

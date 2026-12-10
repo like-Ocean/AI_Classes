@@ -10,7 +10,7 @@ from helpers.posts.posts_helper import (
 )
 from models import User, Course, Post
 from models.common import PostAudience, RoleType
-from schemas.posts import (
+from schemas.posts.posts import (
     PostCreateRequest, PostUpdateRequest,
     PostResponse, PaginatedPostsResponse,
 )

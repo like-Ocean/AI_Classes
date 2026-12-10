@@ -1,5 +1,5 @@
 from models import CourseTheme
-from schemas.course_theme import CoursePalette, CourseThemeResponse
+from schemas.courses.course_theme import CoursePalette, CourseThemeResponse
 from .course_theme_helper import text_color
 
 

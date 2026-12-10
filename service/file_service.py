@@ -1,14 +1,17 @@
-import os
 import hashlib
 from uuid import uuid4
-import aiofiles
 from pathlib import Path
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from fastapi import UploadFile, HTTPException, status
-from models import File, MaterialFile
+from models import File, MaterialFile, User, HomeworkSubmissionFile, CourseTheme, Job
 from core.config import settings
 from core.time_utils import utcnow
+from helpers.storage.lock_helper import storage_guard
+from helpers.storage.quota_helper import require_capacity
+from helpers.storage.file_helper import write_source
+from helpers.jobs.thread_helper import run_blocking
+from helpers.uploads.storage_helper import ensure_space, storage_http_error
 
 
 def get_file_hash(content: bytes):
@@ -52,6 +55,13 @@ async def save_file(file: UploadFile, db: AsyncSession, allow_any_extension: boo
 
     file_hash = get_file_hash(content)
 
+    await db.scalar(select(User).where(User.id == uploaded_by).with_for_update(key_share=True))
+
+    async with storage_guard(settings.UPLOAD_DIR):
+        return await _save_file_locked(file, db, content, file_hash, uploaded_by)
+
+
+async def _save_file_locked(file, db, content, file_hash, uploaded_by):
     result = await db.execute(
         select(File).where(File.file_hash == file_hash, File.uploaded_by == uploaded_by).order_by(File.id).limit(1)
     )
@@ -65,14 +75,19 @@ async def save_file(file: UploadFile, db: AsyncSession, allow_any_extension: boo
             await db.refresh(existing_file)
         return existing_file
 
+    await require_capacity(uploaded_by, len(content), db, settings)
+
     upload_path = Path(settings.UPLOAD_DIR)
     upload_path.mkdir(parents=True, exist_ok=True)
 
     unique_filename = get_unique_filename(file.filename, file_hash)
     file_path = upload_path / unique_filename
 
-    async with aiofiles.open(file_path, 'wb') as f:
-        await f.write(content)
+    try:
+        await run_blocking(ensure_space, upload_path, settings, len(content))
+        await run_blocking(write_source, file_path, content)
+    except OSError as error:
+        raise storage_http_error(error) from None
 
     db_file = File(
         uploaded_by=uploaded_by,
@@ -86,9 +101,7 @@ async def save_file(file: UploadFile, db: AsyncSession, allow_any_extension: boo
     )
 
     db.add(db_file)
-    await db.commit()
-    await db.refresh(db_file)
-
+    await db.flush()
     db_file.file_url = f"/api/files/{db_file.id}/download"
     await db.commit()
     await db.refresh(db_file)
@@ -98,7 +111,7 @@ async def save_file(file: UploadFile, db: AsyncSession, allow_any_extension: boo
 
 async def delete_file(file_id: int, db: AsyncSession):
     result = await db.execute(
-        select(File).where(File.id == file_id)
+        select(File).where(File.id == file_id).with_for_update()
     )
     file = result.scalar_one_or_none()
 
@@ -108,14 +121,21 @@ async def delete_file(file_id: int, db: AsyncSession):
             detail="File not found"
         )
 
-    result = await db.execute(
-        select(MaterialFile).where(MaterialFile.file_id == file_id)
-    )
-    if result.scalar_one_or_none():
+    attached = await db.scalar(select(MaterialFile.id).where(MaterialFile.file_id == file_id).limit(1))
+    if attached is not None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Cannot delete file that is attached to materials"
         )
+
+    references = (
+        select(HomeworkSubmissionFile.id).where(HomeworkSubmissionFile.file_id == file_id),
+        select(CourseTheme.course_id).where(CourseTheme.logo_file_id == file_id),
+        select(Job.id).where(Job.file_id == file_id, Job.status.in_(('pending', 'processing'))),
+    )
+    for statement in references:
+        if await db.scalar(statement.limit(1)) is not None:
+            raise HTTPException(400, "Cannot delete a file in use")
 
     file_path = Path(file.file_path)
     if file_path.exists():

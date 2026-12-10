@@ -4,13 +4,13 @@ from core.database import get_db
 from core.dependencies import get_current_teacher
 from service import test_service
 from models import User
-from schemas.tests import (
+from schemas.tests.tests import (
     TestCreateRequest, TestUpdateRequest, TestResponse,
     TestWithQuestionsResponse, QuestionCreateRequest,
     QuestionUpdateRequest, QuestionResponse,
     AnswerOptionCreate, AnswerOptionUpdate, AnswerOptionResponse
 )
-from schemas.auth import MessageResponse
+from schemas.users.auth import MessageResponse
 
 test_router = APIRouter(prefix="/test", tags=["Test"])
 

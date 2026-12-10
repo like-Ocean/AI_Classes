@@ -10,7 +10,7 @@ from helpers.students.comment_helper import (
     serialize_comment, get_comment_response, require_comment_access,
     is_teacher_or_admin,
 )
-from schemas.comments import (
+from schemas.comments.comments import (
     CreateCommentRequest, CommentResponse,
     CommentReactionRequest, CommentReactionSummaryResponse,
     PaginatedCommentsResponse,

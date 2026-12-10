@@ -6,14 +6,14 @@ from core.dependencies import get_current_user
 from service import student_service, application_service
 from models import User
 from models.common import ApplicationStatus
-from schemas.student import (
+from schemas.courses.student import (
     CourseApplicationResponse, PaginatedCoursesResponse,
     MyCoursesResponse, MyCoursesProgressResponse,
     LessonProgressResponse, ModuleWithProgressResponse,
     CourseCardResponse, EnrolledCourseDetailResponse,
     MaterialDetailForStudent, PaginatedApplicationsResponse
 )
-from schemas.auth import MessageResponse
+from schemas.users.auth import MessageResponse
 
 student_catalog_router = APIRouter(tags=["Student / Каталог"])
 

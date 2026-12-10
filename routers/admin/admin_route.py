@@ -7,11 +7,11 @@ from core.dependencies import get_current_admin
 from service import admin_service
 from models import User
 from models.common import RoleType
-from schemas.admin import (
+from schemas.admin.admin import (
     CreateUserRequest, UpdateUserRequest, UserListResponse, PaginatedUsersResponse,
     StatisticsResponse, ChangeUserRoleRequest
 )
-from schemas.auth import MessageResponse
+from schemas.users.auth import MessageResponse
 
 admin_router = APIRouter(prefix="/admin", tags=["Admin"])
 

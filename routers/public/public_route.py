@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Optional
 from core.database import get_db
 from service import public_course_service
-from schemas.student import PaginatedPublicCoursesResponse, PublicCourseCard
+from schemas.courses.student import PaginatedPublicCoursesResponse, PublicCourseCard
 
 
 public_router = APIRouter(prefix="/public/courses", tags=["Public Courses"])

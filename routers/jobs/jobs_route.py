@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from core.database import get_db
 from core.dependencies import get_current_admin, get_current_teacher
 from models import User
-from schemas.jobs import JobResponse, QueueMetricsResponse
+from schemas.jobs.jobs import JobResponse, QueueMetricsResponse
 from service import job_service
 
 jobs_router = APIRouter(prefix='/jobs', tags=['Jobs'])

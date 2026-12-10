@@ -5,8 +5,8 @@ from core.database import get_db
 from core.dependencies import get_current_teacher
 from service import course_service, material_service, module_service
 from models import User
-from schemas.enums import CourseRoleFilter
-from schemas.course import (
+from schemas.common.enums import CourseRoleFilter
+from schemas.courses.course import (
     CourseCreateRequest, CourseUpdateRequest, CourseResponse,
     ModuleCreateRequest, ModuleUpdateRequest,
     CourseWithModulesResponse, ModuleResponse,
@@ -14,9 +14,9 @@ from schemas.course import (
     MaterialUpdateRequest, MaterialResponse,
     MaterialDetailForTeacher,
 )
-from schemas.student import PaginatedCoursesResponse
-from schemas.auth import MessageResponse
-from schemas.tests import TestsListResponse
+from schemas.courses.student import PaginatedCoursesResponse
+from schemas.users.auth import MessageResponse
+from schemas.tests.tests import TestsListResponse
 
 teacher_course_router = APIRouter(tags=["Teacher / Курсы"])
 

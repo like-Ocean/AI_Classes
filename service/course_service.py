@@ -12,9 +12,9 @@ from models import (
 from models.common import RoleType
 from helpers.general.common_helper import _build_full_name
 from helpers.students.formatters import format_progress_data
-from schemas.enums import CourseRoleFilter
-from schemas.course import CourseCreateRequest, CourseUpdateRequest
-from schemas.teacher_progress import CourseProgressOverviewResponse, StudentProgressRow
+from schemas.common.enums import CourseRoleFilter
+from schemas.courses.course import CourseCreateRequest, CourseUpdateRequest
+from schemas.courses.teacher_progress import CourseProgressOverviewResponse, StudentProgressRow
 
 
 async def check_course_access(

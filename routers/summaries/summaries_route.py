@@ -3,8 +3,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from core.database import get_db
 from core.dependencies import get_current_teacher, get_current_user
 from models import User
-from schemas.jobs import JobResponse
-from schemas.summaries import LectureSummaryResponse, SummaryStatusResponse
+from schemas.jobs.jobs import JobResponse
+from schemas.files.summaries import LectureSummaryResponse, SummaryStatusResponse
 from service import summary_service
 
 summaries_router = APIRouter(prefix='/files', tags=['Lecture summaries'])

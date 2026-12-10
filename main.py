@@ -8,6 +8,7 @@ from core.database import engine
 from core.config import settings
 from core.init_db import init_database
 from routers import routes
+from helpers.uploads.middleware_helper import TusMiddleware
 
 load_dotenv()
 
@@ -40,13 +41,19 @@ app = FastAPI(
     debug=settings.DEBUG,
 )
 
+app.add_middleware(TusMiddleware)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["Accept-Ranges", "Content-Range", "Content-Length", "Content-Disposition"],
+    expose_headers=[
+        "Accept-Ranges", "Content-Range", "Content-Length", "Content-Disposition", "Location",
+        "Tus-Resumable", "Tus-Version", "Tus-Extension", "Tus-Max-Size", "Tus-Checksum-Algorithm",
+        "Upload-Offset", "Upload-Length", "Upload-Metadata", "Upload-Expires",
+    ],
 )
 
 

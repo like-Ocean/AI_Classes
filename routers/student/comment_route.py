@@ -3,11 +3,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from core.database import get_db
 from core.dependencies import get_current_user
 from models import User
-from schemas.comments import (
+from schemas.comments.comments import (
     CreateCommentRequest, CommentResponse, PaginatedCommentsResponse,
     CommentReactionRequest, CommentReactionSummaryResponse,
 )
-from schemas.auth import MessageResponse
+from schemas.users.auth import MessageResponse
 from service import student_comment_service
 
 

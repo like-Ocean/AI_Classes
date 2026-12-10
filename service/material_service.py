@@ -4,10 +4,10 @@ from sqlalchemy import select, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 from models import User, Module, Material, MaterialFile
-from schemas.course import MaterialCreateRequest, MaterialUpdateRequest
+from schemas.courses.course import MaterialCreateRequest, MaterialUpdateRequest
 from service.course_service import check_course_access
 from service.homework_service import create_homework_assignment
-from schemas.homework import HomeworkCreateRequest
+from schemas.homework.homework import HomeworkCreateRequest
 from helpers.files.files_helper import (
     get_files, get_material, load_material_files_with_relations,
     process_files, update_material_content

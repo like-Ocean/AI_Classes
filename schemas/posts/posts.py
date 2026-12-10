@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import List, Optional
 from pydantic import BaseModel, Field, model_validator
 from models.common import PostAudience
-from schemas.base import ORMModel, PaginationMeta
+from schemas.common.base import ORMModel, PaginationMeta
 
 
 class PostCreateRequest(BaseModel):

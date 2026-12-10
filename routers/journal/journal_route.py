@@ -5,8 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from core.database import get_db
 from core.dependencies import get_current_teacher
 from models import User
-from schemas.auth import MessageResponse
-from schemas.journal import (
+from schemas.users.auth import MessageResponse
+from schemas.journal.journal import (
     AttendanceBulk, AttendancePage, AttendanceResult, GradeCreate, GradeResponse, GradeUpdate,
     HistoryResponse, JournalPage, SessionCreate, SessionResponse, SessionUpdate, StudentResponse,
 )

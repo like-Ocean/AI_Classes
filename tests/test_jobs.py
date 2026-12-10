@@ -287,7 +287,8 @@ asyncio.run(main())
         result = await wait_until(completed)
         assert result.attempts == 2 and result.result['sha256']
         async with session_factory() as db:
-            attempts = (await db.scalars(select(JobAttempt).order_by(JobAttempt.number))).all()
+            attempts = (await db.scalars(select(JobAttempt).where(JobAttempt.job_id == task_id)
+                                        .order_by(JobAttempt.number))).all()
             assert [attempt.error_code for attempt in attempts] == ['worker_lost', None]
             assert [attempt.status for attempt in attempts] == ['failed', 'done']
     finally:

@@ -13,7 +13,7 @@ from .courses import (
     LessonProgress,
     CourseTheme,
 )
-from .files import File, PresentationArtifact, TranscriptionArtifact, LectureSummaryArtifact
+from .files import UploadSession, File, PresentationArtifact, TranscriptionArtifact, LectureSummaryArtifact
 from .tests import Test, Question, AnswerOption, TestAttempt, QuestionAttempt, TestAttemptFeedback
 from .homework import HomeworkAssignment, HomeworkSubmission, HomeworkSubmissionFile
 from .comments import Comment, CommentReaction
@@ -23,6 +23,7 @@ from .journal import JournalSession, JournalAttendance, JournalGrade, JournalHis
 from .jobs import Job, JobAttempt, WorkerHeartbeat
 
 __all__ = [
+    "UploadSession",
     "MaterialType",
     "QuestionType",
     "RoleType",

@@ -4,16 +4,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from core.database import get_db
 from core.dependencies import get_current_teacher
 from models import User
-from schemas.homework import (
+from schemas.homework.homework import (
     HomeworkCreateRequest, HomeworkDescriptionUpdate, HomeworkResponse,
     HomeworkSubmissionResponse, HomeworkReviewRequest,
     PaginatedHomeworkSubmissionsResponse,
 )
 from models.common import HomeworkSubmissionStatus, HomeworkReviewResult
 from service import homework_service, code_homework_service
-from schemas.code_homework import Runtime
-from schemas.homework import CodeLessonCreate
-from schemas.course import MaterialCreateRequest
+from schemas.homework.code_homework import Runtime
+from schemas.homework.homework import CodeLessonCreate
+from schemas.courses.course import MaterialCreateRequest
 from models.common import MaterialType
 from service.material_service import create_material
 

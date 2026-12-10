@@ -3,10 +3,10 @@ from typing import Optional, List
 from datetime import datetime
 from enum import Enum
 from models.common import MaterialType
-from schemas.user import UserResponse
-from schemas.file import FileResponse
-from schemas.common import TestBriefInfo
-from schemas.base import ORMModel, PaginationMeta
+from schemas.users.user import UserResponse
+from schemas.files.file import FileResponse
+from schemas.common.brief import TestBriefInfo
+from schemas.common.base import ORMModel, PaginationMeta
 
 
 class CourseRoleFilter(str, Enum):

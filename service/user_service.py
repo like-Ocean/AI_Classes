@@ -2,7 +2,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import HTTPException, status
 from models import User
 from core.security import verify_password, get_password_hash
-from schemas.user import UserResponse
+from schemas.users.user import UserResponse
 
 
 async def get_user(user: User):

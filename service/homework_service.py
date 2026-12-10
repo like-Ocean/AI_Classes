@@ -23,7 +23,7 @@ from helpers.teacher.homework_helper import (
 from helpers.students.access_helper import require_course_enrollment
 from service.file_service import save_file
 from service.code_homework_service import runtimes
-from schemas.code_homework import CodeHomework, PublicCodeHomework
+from schemas.homework.code_homework import CodeHomework, PublicCodeHomework
 
 
 async def create_homework_assignment(

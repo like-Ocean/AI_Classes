@@ -4,9 +4,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from core.database import get_db
 from core.dependencies import get_current_user
 from models import User
-from schemas.homework import HomeworkStudentItemResponse, HomeworkSubmissionResponse
+from schemas.homework.homework import HomeworkStudentItemResponse, HomeworkSubmissionResponse
 from service import homework_service, code_homework_service
-from schemas.code_homework import CaseResult, Solution
+from schemas.homework.code_homework import CaseResult, Solution
 from typing import Literal
 
 

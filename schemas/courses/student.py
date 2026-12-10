@@ -1,11 +1,11 @@
 from pydantic import BaseModel, Field
 from typing import Optional, List
 from datetime import datetime
-from schemas.course import CourseResponse, MaterialFileInfo, ModuleResponse
-from schemas.user import UserResponse
+from schemas.courses.course import CourseResponse, MaterialFileInfo, ModuleResponse
+from schemas.users.user import UserResponse
 from models.common import ApplicationStatus, MaterialType
-from schemas.common import TestBriefInfo
-from schemas.base import ORMModel, PaginationMeta
+from schemas.common.brief import TestBriefInfo
+from schemas.common.base import ORMModel, PaginationMeta
 
 # COURSE APPLICATION (ЗАЯВКИ)
 

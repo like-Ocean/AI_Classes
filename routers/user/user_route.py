@@ -4,8 +4,8 @@ from core.database import get_db
 from core.dependencies import get_current_user
 from service import user_service
 from models import User
-from schemas.user import UserResponse, ChangePasswordRequest, UpdateProfileRequest
-from schemas.auth import MessageResponse
+from schemas.users.user import UserResponse, ChangePasswordRequest, UpdateProfileRequest
+from schemas.users.auth import MessageResponse
 
 
 user_router = APIRouter(prefix="/users", tags=["Users"])

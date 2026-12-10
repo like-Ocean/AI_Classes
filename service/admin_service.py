@@ -6,7 +6,7 @@ from models import User, Role, Course, CourseEnrollment, CourseApplication
 from models.common import RoleType
 from core.security import get_password_hash
 from core.email_service import send_teacher_role_change_email
-from schemas.admin import (
+from schemas.admin.admin import (
     CreateUserRequest, UpdateUserRequest,
     StatisticsResponse
 )

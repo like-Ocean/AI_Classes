@@ -180,7 +180,7 @@ postgres-data
 .postgres-data/
 /postgres-data
 
-uploads/
+/uploads/
 .uploads/
 .uploads
 
@@ -189,3 +189,4 @@ uploads/
 processed/
 worker_models/
 /README_DEV.md
+upload_staging/

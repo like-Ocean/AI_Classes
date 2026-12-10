@@ -13,7 +13,7 @@ from core.security import (
     decode_password_reset_token,
 )
 from core.config import settings
-from schemas.auth import RegisterRequest
+from schemas.users.auth import RegisterRequest
 from core.email_service import send_password_reset_email
 
 

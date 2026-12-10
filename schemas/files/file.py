@@ -1,7 +1,7 @@
 from pydantic import BaseModel, computed_field
 from datetime import datetime
 from typing import List
-from schemas.base import ORMModel
+from schemas.common.base import ORMModel
 from helpers.transcriptions.transcription_helper import is_media
 
 

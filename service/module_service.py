@@ -6,7 +6,7 @@ from starlette import status
 
 from helpers.teacher.test_list_helper import load_module_tests
 from models import User, Module, Material, MaterialFile
-from schemas.course import ModuleCreateRequest, ModuleUpdateRequest
+from schemas.courses.course import ModuleCreateRequest, ModuleUpdateRequest
 from service.course_service import check_course_access
 
 

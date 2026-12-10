@@ -1,17 +1,30 @@
 import os
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Response
 from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.database import get_db
 from core.dependencies import get_current_teacher, get_current_user
 from models import User
+from core.config import settings
+from helpers.storage.quota_helper import quota_usage
+from schemas.files.storage import StorageQuotaResponse
 from service import file_access_service, presentation_service
-from schemas.jobs import JobResponse
-from schemas.presentations import PresentationStatusResponse
+from schemas.jobs.jobs import JobResponse
+from schemas.files.presentations import PresentationStatusResponse
 
 files_router = APIRouter(prefix="/files", tags=["Files"])
+
+
+@files_router.get("/storage", response_model=StorageQuotaResponse, summary="Get your storage usage and upload reservations")
+async def get_storage_quota(
+    response: Response,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    response.headers['Cache-Control'] = 'private, no-store'
+    return await quota_usage(current_user.id, db, settings)
 
 
 @files_router.get("/{file_id}/download", summary="Download a file (access-controlled)")

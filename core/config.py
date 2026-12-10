@@ -46,6 +46,20 @@ class Settings(BaseSettings):
         ".zip", ".rar", ".pptx"
     ]
 
+    UPLOAD_STAGING_DIR: str = "upload_staging"
+    UPLOAD_SESSION_TTL_SECONDS: int = Field(default=86400, ge=60, le=604800)
+    UPLOAD_MAX_CHUNK_SIZE: int = Field(default=8 * 1024 * 1024, ge=1, le=100 * 1024 * 1024)
+    UPLOAD_CHUNK_TIMEOUT_SECONDS: int = Field(default=120, ge=1, le=3600)
+    UPLOAD_LOCK_TIMEOUT_SECONDS: float = Field(default=5, gt=0, le=60)
+    UPLOAD_MAX_ACTIVE_SESSIONS: int = Field(default=5, ge=1, le=100)
+    UPLOAD_MIN_FREE_BYTES: int = Field(default=128 * 1024 * 1024, ge=0)
+
+    STORAGE_USER_QUOTA_BYTES: int = Field(default=5 * 1024 ** 3, ge=1)
+    STORAGE_CLEANUP_ENABLED: bool = True
+    STORAGE_CLEANUP_INTERVAL_SECONDS: int = Field(default=3600, ge=60, le=86400)
+    STORAGE_ORPHAN_GRACE_SECONDS: int = Field(default=86400, ge=3600, le=2592000)
+    STORAGE_CLEANUP_BATCH_SIZE: int = Field(default=200, ge=1, le=10000)
+
     CODE_RUNNER_URL: str | None = None
 
     # Persistent PostgreSQL worker queue

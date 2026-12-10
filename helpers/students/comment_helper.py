@@ -6,7 +6,7 @@ from fastapi import HTTPException, status
 from models import User, Role, Material, Module, Test, Comment, CommentReaction
 from models.common import RoleType
 from helpers.students.access_helper import require_course_enrollment
-from schemas.comments import CommentResponse
+from schemas.comments.comments import CommentResponse
 
 
 def build_author_name(user: User, is_anonymous: bool) -> str:

@@ -2,12 +2,12 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from core.database import get_db
 from service import auth_service
-from schemas.auth import (
+from schemas.users.auth import (
     RegisterRequest, LoginRequest, TokenResponse,
     RefreshTokenRequest, MessageResponse,
     ForgotPasswordRequest, ResetPasswordRequest,
 )
-from schemas.user import UserResponse
+from schemas.users.user import UserResponse
 
 auth_router = APIRouter(prefix="/auth", tags=["Authentication"])
 

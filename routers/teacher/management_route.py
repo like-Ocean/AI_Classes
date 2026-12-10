@@ -6,15 +6,15 @@ from core.dependencies import get_current_teacher
 from service import file_service, material_service, editor_service, application_service, course_service
 from models import User
 from models.common import ApplicationStatus
-from schemas.course import AddEditorRequest, EditorResponse, PaginatedEditorsResponse
-from schemas.student import (
+from schemas.courses.course import AddEditorRequest, EditorResponse, PaginatedEditorsResponse
+from schemas.courses.student import (
     CourseApplicationDetailResponse,
     PaginatedApplicationsResponse,
     EnrolledStudentsListResponse,
 )
-from schemas.file import FileResponse, MaterialFileResponse
-from schemas.auth import MessageResponse
-from schemas.teacher_progress import CourseProgressOverviewResponse
+from schemas.files.file import FileResponse, MaterialFileResponse
+from schemas.users.auth import MessageResponse
+from schemas.courses.teacher_progress import CourseProgressOverviewResponse
 
 teacher_management_router = APIRouter(tags=["Teacher / Управление"])
 

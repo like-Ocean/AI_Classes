@@ -1,7 +1,7 @@
 from pydantic import BaseModel, Field
 from typing import Optional, List
 from models.common import QuestionType
-from schemas.base import ORMModel, PaginationMeta
+from schemas.common.base import ORMModel, PaginationMeta
 
 
 class GenerateTestRequest(BaseModel):

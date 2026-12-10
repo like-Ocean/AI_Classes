@@ -10,7 +10,7 @@ from core.time_utils import utcnow
 from helpers.course_theme.formatters import theme_response
 from helpers.course_theme.logo_helper import verify_logo
 from models import Course, CourseTheme, File, User
-from schemas.course_theme import CourseThemeResponse, CourseThemeUpdate
+from schemas.courses.course_theme import CourseThemeResponse, CourseThemeUpdate
 from service.course_service import check_course_access
 from service.file_access_service import require_file_attachment_access
 

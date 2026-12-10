@@ -2,7 +2,7 @@ from pydantic import BaseModel, EmailStr, Field
 from typing import Optional, List
 from datetime import datetime
 from models.common import RoleType
-from schemas.base import ORMModel, PaginationMeta
+from schemas.common.base import ORMModel, PaginationMeta
 
 
 class CreateUserRequest(BaseModel):

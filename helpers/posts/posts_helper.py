@@ -4,7 +4,7 @@ from sqlalchemy import select, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from models import User, Role, Course, CourseEditor, CourseEnrollment, Post
 from models.common import PostAudience, RoleType
-from schemas.posts import PostResponse
+from schemas.posts.posts import PostResponse
 
 
 async def get_role_name(user: User, db: AsyncSession) -> Optional[RoleType]:

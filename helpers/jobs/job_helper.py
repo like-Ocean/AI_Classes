@@ -1,8 +1,9 @@
 from dataclasses import dataclass
 from uuid import UUID
-from schemas.jobs import JobResponse
+from schemas.jobs.jobs import JobResponse
 
 ERROR_MESSAGES = {
+    'storage_configuration': 'Storage cleanup requires distinct non-overlapping directories that do not contain the application root',
     'worker_lost': 'Worker lease expired; execution was interrupted',
     'worker_shutdown': 'Worker stopped before completing the task',
     'timeout': 'Task exceeded its execution timeout',

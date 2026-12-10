@@ -8,12 +8,8 @@ from core.database import get_db
 from core.dependencies import get_current_admin, get_current_user
 from helpers.files.document_pdf import attachment, document_form, read_pdf
 from models import User
-from schemas.document_request import (
-    AssignedRequest,
-    DocumentPage,
-    PublishDetails,
-    Recipient,
-    RequestSummary,
+from schemas.documents.document_request import (
+    AssignedRequest, DocumentPage, PublishDetails, Recipient, RequestSummary,
 )
 from service import document_request_service as documents
 
