@@ -386,3 +386,17 @@ async def test_cached_summary_remains_readable_when_key_is_removed(
     assert (await client.get(url + '/result', headers=teacher.headers)).status_code == 200
     assert (await client.post(url, headers=teacher.headers)).json()['status'] == 'done'
     assert len(fake_summary_ai) == 1
+
+
+async def test_plan_downgrade_keeps_existing_summary(ready_audio, fake_summary_ai, client, session_factory, create_user):
+    teacher, _, file_id, _ = ready_audio
+    await enqueue(client, teacher, file_id)
+    queue = PostgresQueue(session_factory, 'plan-downgrade')
+    await Worker(queue).execute(await queue.claim(('lecture.summary',)))
+    admin = await create_user('admin')
+    url = f'/api/files/{file_id}/summary'
+    original = await client.get(url + '/result', headers=teacher.headers)
+    assert original.status_code == 200
+    assert (await client.put('/api/admin/tenants/1/plan', headers=admin.headers, json={'plan':'Default'})).status_code == 200
+    assert (await client.post(url, headers=teacher.headers)).status_code == 403
+    assert (await client.get(url + '/result', headers=teacher.headers)).json() == original.json()

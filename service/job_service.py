@@ -1,3 +1,4 @@
+from helpers.tenants.context import require_summary
 import asyncio
 from datetime import timedelta
 from uuid import uuid4
@@ -37,7 +38,7 @@ async def authorized_job(task_id, current_teacher, db, *, write=False):
     job = await db.get(Job, task_id)
     if job is None:
         raise HTTPException(404, 'Task not found')
-    role = await db.scalar(select(Role.name).where(Role.id == current_teacher.role_id))
+    role = await db.scalar(select(Role.name).where(Role.id == current_teacher.active_role_id))
     if role == RoleType.admin:
         return job
     if job.file_id is not None:
@@ -59,6 +60,8 @@ async def retry_job(task_id, current_teacher, db):
     job = await db.scalar(select(Job).where(Job.id == task_id).with_for_update().execution_options(populate_existing=True))
     if job is None:
         raise HTTPException(404, 'Task not found')
+    if job.type == 'lecture.summary':
+        await require_summary(db)
     if job.status != 'failed':
         raise HTTPException(409, 'Only failed tasks can be retried')
     if job.file_id is None:

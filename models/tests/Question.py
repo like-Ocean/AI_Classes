@@ -1,3 +1,4 @@
+from models.tenants.columns import tenant_column
 from typing import TYPE_CHECKING, List, Optional
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -14,6 +15,7 @@ if TYPE_CHECKING:
 
 class Question(Base):
     __tablename__ = "questions"
+    tenant_id = tenant_column()
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     test_id: Mapped[int] = mapped_column(ForeignKey("tests.id", ondelete="CASCADE"), nullable=False)

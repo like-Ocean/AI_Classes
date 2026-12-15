@@ -50,7 +50,7 @@ async def _get_homework_contexts(file_id: int, db: AsyncSession) -> set[tuple[in
 
 
 async def _is_platform_admin(user: User, db: AsyncSession) -> bool:
-    role = await db.scalar(select(Role.name).where(Role.id == user.role_id))
+    role = await db.scalar(select(Role.name).where(Role.id == user.active_role_id))
     return role == RoleType.admin
 
 

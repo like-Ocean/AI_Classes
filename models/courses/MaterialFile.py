@@ -1,3 +1,4 @@
+from models.tenants.columns import tenant_column
 from sqlalchemy import Integer, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from core.database import Base
@@ -5,6 +6,7 @@ from core.database import Base
 
 class MaterialFile(Base):
     __tablename__ = "material_files"
+    tenant_id = tenant_column()
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     material_id: Mapped[int] = mapped_column(

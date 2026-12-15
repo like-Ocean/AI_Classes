@@ -1,3 +1,4 @@
+from helpers.tenants.context import require_summary
 import asyncio
 from uuid import uuid4
 from fastapi import HTTPException
@@ -45,6 +46,7 @@ def _require_ai():
 
 
 async def enqueue_summary(file_id, user, db):
+    await require_summary(db)
     file = await db.scalar(select(File).where(File.id == file_id).with_for_update())
     if file is None:
         raise HTTPException(404, 'File not found')

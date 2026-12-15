@@ -29,7 +29,7 @@ def normalize_comment_content(content: str) -> str:
 
 
 async def is_teacher_or_admin(user: User, db: AsyncSession):
-    role_result = await db.execute(select(Role).where(Role.id == user.role_id))
+    role_result = await db.execute(select(Role).where(Role.id == user.active_role_id))
     role = role_result.scalar_one_or_none()
     return bool(role and role.name in (RoleType.teacher, RoleType.admin))
 

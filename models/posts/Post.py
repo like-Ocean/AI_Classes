@@ -1,3 +1,4 @@
+from models.tenants.columns import tenant_column
 from datetime import datetime
 from typing import Optional
 from sqlalchemy import Integer, String, Text, ForeignKey, DateTime, Enum as SAEnum, text, CheckConstraint
@@ -8,6 +9,7 @@ from models.common import PostAudience
 
 class Post(Base):
     __tablename__ = "posts"
+    tenant_id = tenant_column()
     __table_args__ = (
         CheckConstraint(
             "(audience_type = 'global' AND course_id IS NULL) OR "

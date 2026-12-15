@@ -1,11 +1,11 @@
 from fastapi import HTTPException
-from sqlalchemy import select, and_, or_
+from sqlalchemy import select, and_, or_, func
 from math import ceil
 from typing import Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from starlette import status
-from models import User, RoleType, CourseEditor
+from models import User, Role, RoleType, CourseEditor
 from service.course_service import check_course_access
 
 
@@ -23,7 +23,8 @@ async def add_editor(course_id: int, teacher_id: int, user: User, db: AsyncSessi
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Teacher not found"
         )
-    if teacher.role.name not in [RoleType.teacher, RoleType.admin]:
+    role = await db.scalar(select(Role.name).where(Role.id == func.effective_tenant_role(teacher.id, teacher.role_id)))
+    if role not in [RoleType.teacher, RoleType.admin]:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="User must be a teacher or admin"

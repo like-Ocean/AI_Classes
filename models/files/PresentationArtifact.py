@@ -1,3 +1,4 @@
+from models.tenants.columns import tenant_column
 from datetime import datetime
 from uuid import UUID
 from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, Integer, String, UniqueConstraint, func
@@ -8,6 +9,7 @@ from core.database import Base
 
 class PresentationArtifact(Base):
     __tablename__ = "presentation_artifacts"
+    tenant_id = tenant_column()
     __table_args__ = (
         UniqueConstraint("source_file_id", "source_hash", "source_size", "converter_version", name="uq_presentation_source_version"),
         CheckConstraint("page_count > 0 AND size_bytes > 0", name="ck_presentation_output"),

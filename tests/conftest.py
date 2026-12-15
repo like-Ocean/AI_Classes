@@ -95,6 +95,9 @@ async def clean_database(engine: AsyncEngine, session_factory: async_sessionmake
     tables = ", ".join(preparer.quote(table.name) for table in Base.metadata.sorted_tables)
     async with engine.begin() as conn:
         await conn.execute(text(f"TRUNCATE TABLE {tables} RESTART IDENTITY CASCADE"))
+        await conn.execute(text("INSERT INTO plans VALUES ('Default',false),('Plus',true),('Pro',true)"))
+        await conn.execute(text("INSERT INTO tenants(name,plan) VALUES ('Лотос','Pro')"))
+        await conn.execute(text("INSERT INTO domains VALUES ('testserver',1),('localhost',1),('127.0.0.1',1)"))
     async with session_factory() as session:
         await init_roles(session)
 

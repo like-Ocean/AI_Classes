@@ -1,3 +1,4 @@
+from models.tenants.columns import tenant_column
 from datetime import datetime
 from uuid import UUID
 from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, String, func
@@ -8,6 +9,7 @@ from core.database import Base
 
 class UploadSession(Base):
     __tablename__ = 'upload_sessions'
+    tenant_id = tenant_column()
     __table_args__ = (
         CheckConstraint("status IN ('uploading','uploaded','completed','failed','expired','cancelled')", name='ck_upload_status'),
         CheckConstraint('total_bytes >= 0 AND uploaded_bytes >= 0 AND uploaded_bytes <= total_bytes', name='ck_upload_offset'),

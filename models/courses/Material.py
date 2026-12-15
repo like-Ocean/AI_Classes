@@ -1,3 +1,4 @@
+from models.tenants.columns import tenant_column
 from typing import List, Optional
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import Integer, String, Text, ForeignKey
@@ -8,6 +9,7 @@ from ..common import MaterialType
 
 class Material(Base):
     __tablename__ = "materials"
+    tenant_id = tenant_column()
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     module_id: Mapped[int] = mapped_column(

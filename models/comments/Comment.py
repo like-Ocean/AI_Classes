@@ -1,3 +1,4 @@
+from models.tenants.columns import tenant_column
 from datetime import datetime
 from typing import Optional, List
 from sqlalchemy import Integer, Text, ForeignKey, Boolean, DateTime, CheckConstraint, text
@@ -7,6 +8,7 @@ from core.database import Base
 
 class Comment(Base):
     __tablename__ = "comments"
+    tenant_id = tenant_column()
     __table_args__ = (
         CheckConstraint(
             "(material_id IS NOT NULL AND test_id IS NULL) OR (material_id IS NULL AND test_id IS NOT NULL)",

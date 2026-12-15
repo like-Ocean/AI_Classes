@@ -1,3 +1,4 @@
+from models.tenants.columns import tenant_column
 from typing import List, Optional
 from datetime import datetime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -7,6 +8,7 @@ from core.database import Base
 
 class TestAttempt(Base):
     __tablename__ = "test_attempts"
+    tenant_id = tenant_column()
     __table_args__ = (
         Index("idx_user_test_attempt", "user_id", "test_id"),
         Index(

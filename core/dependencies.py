@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from core.database import get_db
 from core.security import decode_token
-from models import User, Role
+from models import User, Role, Membership
 from models.common import RoleType
 
 security = HTTPBearer(auto_error=False)
@@ -59,6 +59,13 @@ async def get_current_user(
             detail="User not found",
         )
 
+    if 'tenant_id' in db.info:
+        global_role = await db.scalar(select(Role.name).where(Role.id == user.role_id))
+        if global_role != RoleType.admin:
+            member = await db.get(Membership, (db.info['tenant_id'], user.id))
+            if member is None:
+                raise HTTPException(403, 'Organization membership required')
+            user.organization_role_id = member.role_id
     return user
 
 
@@ -68,7 +75,7 @@ async def _ensure_user_has_role(
     db: AsyncSession,
     error_detail: str,
 ):
-    result = await db.execute(select(Role).where(Role.id == current_user.role_id))
+    result = await db.execute(select(Role).where(Role.id == current_user.active_role_id))
     role = result.scalar_one_or_none()
 
     if not role or role.name not in allowed_roles:
@@ -94,11 +101,7 @@ async def get_current_teacher(
 async def get_current_admin(
     current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> User:
-    await _ensure_user_has_role(
-        current_user=current_user,
-        allowed_roles=[RoleType.admin],
-        db=db,
-        error_detail="Access denied. Admin role required.",
-    )
-
+    platform_role = await db.scalar(select(Role.name).where(Role.id == current_user.role_id))
+    if platform_role != RoleType.admin:
+        raise HTTPException(403, "Access denied. Admin role required.")
     return current_user

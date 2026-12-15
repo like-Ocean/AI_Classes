@@ -1,3 +1,4 @@
+from models.tenants.columns import tenant_column
 from typing import List
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import Integer, String, ForeignKey
@@ -6,6 +7,7 @@ from core.database import Base
 
 class Module(Base):
     __tablename__ = "modules"
+    tenant_id = tenant_column()
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     title: Mapped[str] = mapped_column(String(255), nullable=False)

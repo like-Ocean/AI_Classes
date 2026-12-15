@@ -1,15 +1,11 @@
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import select, text
 
-from models import File, UploadSession, User
+from models import User
 
 
 async def quota_usage(user_id, db, config):
-    files = select(func.coalesce(func.sum(File.file_size), 0)).where(File.uploaded_by == user_id).scalar_subquery()
-    reserved = select(func.coalesce(func.sum(UploadSession.total_bytes), 0)).where(
-        UploadSession.created_by == user_id, UploadSession.status != 'completed',
-        UploadSession.cleaned_at.is_(None)).scalar_subquery()
-    used, reserved = (await db.execute(select(files, reserved))).one()
+    used, reserved = (await db.execute(text("SELECT * FROM storage_totals(:account)"), {'account': user_id})).one()
     used, reserved = int(used), int(reserved)
     limit = config.STORAGE_USER_QUOTA_BYTES
     return {'limit_bytes': limit, 'used_bytes': used, 'reserved_bytes': reserved,

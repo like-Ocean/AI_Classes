@@ -2,7 +2,8 @@ from datetime import timedelta
 from core.time_utils import utcnow
 from urllib.parse import quote_plus
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update
+from sqlalchemy import select, func
+from sqlalchemy.exc import IntegrityError
 from fastapi import HTTPException, status
 from models import User, Role, RefreshToken
 from models.common import RoleType
@@ -50,7 +51,13 @@ async def register_user(data: RegisterRequest, db: AsyncSession):
     )
 
     db.add(user)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError as error:
+        await db.rollback()
+        if getattr(error.orig, 'sqlstate', None) == '23505':
+            raise HTTPException(400, "Unable to register this account") from None
+        raise
     await db.refresh(user)
 
     return user
@@ -116,11 +123,7 @@ async def refresh_access_token(refresh_token_str: str, db: AsyncSession):
     if db_token is None:
         raise HTTPException(status_code=401, detail="Refresh token not found")
     if db_token.is_revoked:
-        await db.execute(
-            update(RefreshToken)
-            .where(RefreshToken.user_id == user_id, RefreshToken.is_revoked.is_(False))
-            .values(is_revoked=True)
-        )
+        await db.execute(select(func.revoke_account_tokens(user_id)))
         await db.commit()
         raise HTTPException(status_code=401, detail="Refresh token reused")
 
@@ -222,13 +225,6 @@ async def reset_password(token: str, new_password: str, db: AsyncSession):
 
     user.password_hash = get_password_hash(new_password)
 
-    await db.execute(
-        update(RefreshToken)
-        .where(
-            RefreshToken.user_id == user.id,
-            RefreshToken.is_revoked.is_(False)
-        )
-        .values(is_revoked=True)
-    )
+    await db.execute(select(func.revoke_account_tokens(user.id)))
 
     await db.commit()

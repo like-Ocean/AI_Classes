@@ -1,3 +1,4 @@
+from models.tenants.columns import tenant_column
 from sqlalchemy import Column, Integer, Text, DateTime, ForeignKey, String
 from sqlalchemy.orm import relationship
 from datetime import datetime, timezone
@@ -6,6 +7,7 @@ from core.database import Base
 
 class TestAttemptFeedback(Base):
     __tablename__ = "test_attempt_feedbacks"
+    tenant_id = tenant_column()
 
     id = Column(Integer, primary_key=True, index=True)
     test_attempt_id = Column(

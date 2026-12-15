@@ -1,3 +1,4 @@
+from models.tenants.columns import tenant_column
 from datetime import datetime
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB
@@ -7,6 +8,7 @@ from core.database import Base
 
 class JournalSession(Base):
     __tablename__ = "journal_sessions"
+    tenant_id = tenant_column()
     __table_args__ = (
         UniqueConstraint("id", "course_id", name="uq_journal_session_course"),
         Index("ix_journal_sessions_course_starts", "course_id", "starts_at"),
@@ -25,6 +27,7 @@ class JournalSession(Base):
 
 class JournalAttendance(Base):
     __tablename__ = "journal_attendance"
+    tenant_id = tenant_column()
     __table_args__ = (
         UniqueConstraint("session_id", "student_id", name="uq_journal_attendance_student"),
         CheckConstraint("status IN ('present', 'absent', 'late')", name="ck_journal_attendance_status"),
@@ -39,6 +42,7 @@ class JournalAttendance(Base):
 
 class JournalGrade(Base):
     __tablename__ = "journal_grades"
+    tenant_id = tenant_column()
     __table_args__ = (
         CheckConstraint("value BETWEEN 0 AND 100", name="ck_journal_grade_value"),
         ForeignKeyConstraint(["session_id", "course_id"], ["journal_sessions.id", "journal_sessions.course_id"],
@@ -59,6 +63,7 @@ class JournalGrade(Base):
 
 class JournalHistory(Base):
     __tablename__ = "journal_history"
+    tenant_id = tenant_column()
     __table_args__ = (
         CheckConstraint("entity_type IN ('session', 'attendance', 'grade')", name="ck_journal_history_entity"),
         CheckConstraint("action IN ('create', 'update', 'delete')", name="ck_journal_history_action"),

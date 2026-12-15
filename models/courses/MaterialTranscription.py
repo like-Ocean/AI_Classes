@@ -1,3 +1,4 @@
+from models.tenants.columns import tenant_column
 from datetime import datetime
 from uuid import UUID
 from sqlalchemy import DateTime, ForeignKey, UniqueConstraint, func
@@ -8,6 +9,7 @@ from core.database import Base
 
 class MaterialTranscription(Base):
     __tablename__ = 'material_transcriptions'
+    tenant_id = tenant_column()
     __table_args__ = (UniqueConstraint('material_id', 'file_id', name='uq_material_transcription_file'),)
     id: Mapped[int] = mapped_column(primary_key=True)
     material_id: Mapped[int] = mapped_column(ForeignKey('materials.id', ondelete='CASCADE'))

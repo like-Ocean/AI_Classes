@@ -1,3 +1,4 @@
+from models.tenants.columns import tenant_column
 from datetime import datetime
 from uuid import UUID
 from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, Integer, String, UniqueConstraint, func
@@ -8,6 +9,7 @@ from core.database import Base
 
 class LectureSummaryArtifact(Base):
     __tablename__ = 'lecture_summary_artifacts'
+    tenant_id = tenant_column()
     __table_args__ = (
         UniqueConstraint('transcription_id', 'transcription_sha256', 'profile', name='uq_summary_transcription_profile'),
         CheckConstraint('size_bytes > 0 AND chapter_count > 0 AND request_count >= 0', name='ck_summary_output'),

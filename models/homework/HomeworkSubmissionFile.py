@@ -1,3 +1,4 @@
+from models.tenants.columns import tenant_column
 from sqlalchemy import Integer, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from core.database import Base
@@ -5,6 +6,7 @@ from core.database import Base
 
 class HomeworkSubmissionFile(Base):
     __tablename__ = "homework_submission_files"
+    tenant_id = tenant_column()
     __table_args__ = (
         UniqueConstraint("submission_id", "file_id", name="uq_homework_submission_file"),
     )

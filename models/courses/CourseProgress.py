@@ -1,3 +1,4 @@
+from models.tenants.columns import tenant_column
 from datetime import datetime
 from sqlalchemy import Integer, ForeignKey, TIMESTAMP, text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -6,6 +7,7 @@ from core.database import Base
 
 class CourseProgress(Base):
     __tablename__ = "course_progress"
+    tenant_id = tenant_column()
     __table_args__ = (
         UniqueConstraint("user_id", "course_id", name="uq_user_course_progress"),
     )

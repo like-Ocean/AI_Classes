@@ -22,6 +22,7 @@ h5p-player/
 processed/
 worker_models/
 upload_staging/
+benchmark_results/
 
 # Apply after source uploads exceptions.
 __pycache__

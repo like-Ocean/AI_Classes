@@ -1,3 +1,4 @@
+from models.tenants.columns import tenant_column
 from typing import Optional
 from datetime import datetime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -8,6 +9,7 @@ from ..common import ApplicationStatus
 
 class CourseApplication(Base):
     __tablename__ = "course_applications"
+    tenant_id = tenant_column()
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     status: Mapped[ApplicationStatus] = mapped_column(

@@ -1,3 +1,4 @@
+from models.tenants.columns import tenant_column
 from datetime import datetime
 from typing import TYPE_CHECKING, List
 from sqlalchemy import Integer, Text, DateTime, ForeignKey, JSON, text
@@ -11,6 +12,7 @@ if TYPE_CHECKING:
 
 class HomeworkAssignment(Base):
     __tablename__ = "homework_assignments"
+    tenant_id = tenant_column()
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     course_id: Mapped[int] = mapped_column(

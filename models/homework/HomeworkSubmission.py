@@ -1,3 +1,4 @@
+from models.tenants.columns import tenant_column
 from datetime import datetime
 from typing import TYPE_CHECKING, Optional, List
 from sqlalchemy import JSON, Integer, Text, DateTime, ForeignKey, UniqueConstraint, String, text
@@ -11,6 +12,7 @@ if TYPE_CHECKING:
 
 class HomeworkSubmission(Base):
     __tablename__ = "homework_submissions"
+    tenant_id = tenant_column()
     __table_args__ = (
         UniqueConstraint("assignment_id", "student_id", name="uq_homework_submission_assignment_student"),
     )

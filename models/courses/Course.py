@@ -1,3 +1,4 @@
+from models.tenants.columns import tenant_column
 from datetime import datetime
 from typing import Optional, List
 from sqlalchemy import String, Integer, ForeignKey, Text, TIMESTAMP, text
@@ -7,6 +8,7 @@ from core.database import Base
 
 class Course(Base):
     __tablename__ = "courses"
+    tenant_id = tenant_column()
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     title: Mapped[str] = mapped_column(String(255), nullable=False)

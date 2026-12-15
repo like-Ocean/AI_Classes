@@ -1,3 +1,4 @@
+from models.tenants.columns import tenant_column
 from datetime import datetime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import Integer, ForeignKey, DateTime, text
@@ -6,6 +7,7 @@ from core.database import Base
 
 class CourseEditor(Base):
     __tablename__ = "course_editors"
+    tenant_id = tenant_column()
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     granted_at: Mapped[datetime] = mapped_column(DateTime, server_default=text("NOW()"), nullable=False)

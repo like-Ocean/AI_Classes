@@ -1,3 +1,4 @@
+from models.tenants.columns import tenant_column
 from datetime import datetime
 from uuid import UUID
 from sqlalchemy import BigInteger, CheckConstraint, DateTime, Float, ForeignKey, Integer, String, UniqueConstraint, func
@@ -8,6 +9,7 @@ from core.database import Base
 
 class TranscriptionArtifact(Base):
     __tablename__ = 'transcription_artifacts'
+    tenant_id = tenant_column()
     __table_args__ = (
         UniqueConstraint('source_file_id', 'source_hash', 'source_size', 'profile', name='uq_transcription_source_profile'),
         CheckConstraint('size_bytes > 0 AND segment_count >= 0 AND duration_seconds >= 0', name='ck_transcription_output'),

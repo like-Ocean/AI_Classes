@@ -1,6 +1,7 @@
 import os
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
+from helpers.tenants.context import bind_tenant
 import uvicorn
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
@@ -58,7 +59,7 @@ app.add_middleware(
 
 
 for router in routes:
-    app.include_router(router, prefix="/api")
+    app.include_router(router, prefix="/api", dependencies=[Depends(bind_tenant)])
 
 os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
 

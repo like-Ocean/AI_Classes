@@ -6,7 +6,7 @@ from schemas.users.user import UserResponse
 
 
 async def get_user(user: User):
-    return UserResponse.model_validate(user)
+    return UserResponse.model_validate(user).model_copy(update={"role_id": user.active_role_id})
 
 
 async def update_user_profile(
@@ -22,7 +22,7 @@ async def update_user_profile(
     await db.commit()
     await db.refresh(user)
 
-    return user
+    return await get_user(user)
 
 
 async def change_password(

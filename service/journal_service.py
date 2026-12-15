@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.time_utils import utcnow
@@ -16,7 +16,7 @@ from service.course_service import check_course_access
 
 
 async def staff(course_id, user, db):
-    role = await db.scalar(select(Role.name).where(Role.id == user.role_id))
+    role = await db.scalar(select(Role.name).where(Role.id == user.active_role_id))
     if role not in (RoleType.teacher, RoleType.admin):
         raise HTTPException(403, 'Journal is available only to course staff')
     return await check_course_access(course_id, user, db, allow_admin=True)
@@ -37,7 +37,7 @@ async def session_record(course_id, session_id, db, *, lock=False, include_delet
 async def roster(course_id, db, *, lock=False):
     statement = (
         select(User).join(CourseEnrollment, CourseEnrollment.user_id == User.id)
-            .join(Role, Role.id == User.role_id)
+            .join(Role, Role.id == func.effective_tenant_role(User.id, User.role_id))
             .where(CourseEnrollment.course_id == course_id, Role.name == RoleType.student)
             .order_by(User.id)
         )
@@ -49,7 +49,7 @@ async def roster(course_id, db, *, lock=False):
 async def require_student(course_id, student_id, db):
     record = await db.scalar(
         select(CourseEnrollment.id).join(User, User.id == CourseEnrollment.user_id)
-            .join(Role, Role.id == User.role_id)
+            .join(Role, Role.id == func.effective_tenant_role(User.id, User.role_id))
             .where(CourseEnrollment.course_id == course_id, CourseEnrollment.user_id == student_id,
             Role.name == RoleType.student).with_for_update(of=CourseEnrollment)
         )
@@ -237,7 +237,7 @@ async def list_students(course_id, user, db, page, page_size):
     await staff(course_id, user, db)
     statement = (
         select(User).join(CourseEnrollment, CourseEnrollment.user_id == User.id)
-        .join(Role, Role.id == User.role_id)
+        .join(Role, Role.id == func.effective_tenant_role(User.id, User.role_id))
         .where(CourseEnrollment.course_id == course_id, Role.name == RoleType.student)
         .order_by(User.last_name, User.first_name, User.id)
     )

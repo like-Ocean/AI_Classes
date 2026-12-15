@@ -311,3 +311,30 @@ async def test_one_file_finishes_for_multiple_materials_in_one_publication(
     async with session_factory() as db:
         assert await db.scalar(select(func.count()).select_from(MaterialTranscription)) == 2
     assert len(fake_recognizer) == 1
+
+
+async def test_shared_account_can_only_read_transcript_on_source_domain(client, create_user, session_factory, fake_recognizer):
+    teacher = await create_user('teacher')
+    admin = await create_user('admin')
+    org = await client.post('/api/admin/tenants', headers=admin.headers,
+                            json={'name': 'Audio school', 'hostname': 'audio.example'})
+    assert org.status_code == 201
+    tenant = org.json()['id']
+    grant = await client.put(f'/api/admin/tenants/{tenant}/members/{teacher.id}',
+                             headers=admin.headers, json={'role': 'teacher'})
+    assert grant.status_code == 200
+    headers = {**teacher.headers, 'Host': 'audio.example'}
+    source = await client.post('/api/teacher/files/upload', headers=headers,
+                               files={'file': ('lecture.wav', wav_bytes(), 'audio/wav')})
+    assert source.status_code == 201
+    url = f"/api/files/{source.json()['id']}/transcription"
+    queued = await client.post(url, headers=headers)
+    assert queued.status_code == 202
+    queue = PostgresQueue(session_factory, 'school-transcriber')
+    await Worker(queue).execute(await queue.claim(('audio.transcribe',)))
+    assert (await client.get(url + '/result', headers=headers)).status_code == 200
+    for suffix in ('', '/result', '/subtitles.vtt'):
+        assert (await client.get(url + suffix, headers=teacher.headers)).status_code == 404
+    async with session_factory() as db:
+        artifact = await db.scalar(select(TranscriptionArtifact))
+        assert artifact.tenant_id == tenant

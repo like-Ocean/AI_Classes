@@ -26,7 +26,7 @@ async def _load(session_id, user, db, *, lock=False):
     if session is None:
         raise HTTPException(404, 'Upload session not found')
     if session.created_by != user.id:
-        role = await db.scalar(select(Role.name).where(Role.id == user.role_id))
+        role = await db.scalar(select(Role.name).where(Role.id == user.active_role_id))
         if role != RoleType.admin:
             raise HTTPException(403, 'You do not have access to this upload')
     return session

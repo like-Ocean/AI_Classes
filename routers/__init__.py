@@ -1,3 +1,4 @@
+from .tenants.tenant_route import router as tenants_router
 from .uploads import uploads_router
 from .summaries import summaries_router
 from .transcriptions import transcriptions_router
@@ -17,6 +18,7 @@ from .journal import journal_route
 from .jobs import jobs_route
 
 routes = [
+    tenants_router,
     uploads_router,
     summaries_router,
     transcriptions_router,

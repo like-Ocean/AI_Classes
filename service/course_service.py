@@ -39,7 +39,7 @@ async def check_course_access(
         )
 
     if allow_admin:
-        role = await db.scalar(select(Role.name).where(Role.id == user.role_id))
+        role = await db.scalar(select(Role.name).where(Role.id == user.active_role_id))
         if role == RoleType.admin:
             return course
 

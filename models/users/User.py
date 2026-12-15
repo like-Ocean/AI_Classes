@@ -1,3 +1,4 @@
+from models.tenants.columns import tenant_column
 import datetime
 from uuid import uuid4
 from typing import List
@@ -9,6 +10,7 @@ from core.database import Base
 
 class User(Base):
     __tablename__ = "users"
+    home_tenant_id = tenant_column(index=False)
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     uuid: Mapped[uuid4] = mapped_column(UUID(as_uuid=True), default=uuid4, unique=True, nullable=False, index=True)
@@ -21,6 +23,10 @@ class User(Base):
 
     role_id: Mapped[int] = mapped_column(ForeignKey("roles.id", ondelete="RESTRICT"), nullable=False)
     role: Mapped["Role"] = relationship("Role", back_populates="users")
+
+    @property
+    def active_role_id(self):
+        return getattr(self, 'organization_role_id', self.role_id)
 
     refresh_tokens: Mapped[list["RefreshToken"]] = relationship(
         "RefreshToken",

@@ -1,3 +1,4 @@
+from models.tenants.columns import tenant_column
 from datetime import datetime
 
 from sqlalchemy import DateTime, ForeignKey, Index, String, Text, func
@@ -8,6 +9,7 @@ from core.database import Base
 
 class DocumentRequest(Base):
     __tablename__ = "document_requests"
+    tenant_id = tenant_column()
 
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(160))
@@ -23,6 +25,7 @@ class DocumentRequest(Base):
 
 class DocumentRecipient(Base):
     __tablename__ = "document_recipients"
+    tenant_id = tenant_column()
     __table_args__ = (
         Index("ix_document_recipient_student_request", "student_id", "request_id"),
     )

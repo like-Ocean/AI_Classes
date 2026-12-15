@@ -1,3 +1,4 @@
+from models.tenants.columns import tenant_column
 from datetime import datetime
 from uuid import UUID, uuid4
 from sqlalchemy import Boolean, CheckConstraint, DateTime, Float, ForeignKey, Index, Integer, String, UniqueConstraint, func, text
@@ -8,6 +9,7 @@ from core.database import Base
 
 class Job(Base):
     __tablename__ = "jobs"
+    tenant_id = tenant_column()
     __table_args__ = (
         CheckConstraint("status IN ('pending', 'processing', 'done', 'failed')", name="ck_jobs_status"),
         CheckConstraint("attempts >= 0 AND max_attempts >= 1 AND attempts <= max_attempts", name="ck_jobs_attempts"),
@@ -42,6 +44,7 @@ class Job(Base):
 
 class JobAttempt(Base):
     __tablename__ = "job_attempts"
+    tenant_id = tenant_column()
     __table_args__ = (
         UniqueConstraint("job_id", "number", name="uq_job_attempt_number"),
         CheckConstraint("status IN ('processing', 'done', 'failed')", name="ck_job_attempt_status"),

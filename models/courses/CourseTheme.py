@@ -1,3 +1,4 @@
+from models.tenants.columns import tenant_column
 from datetime import datetime
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, func, text
 from sqlalchemy.dialects.postgresql import JSONB
@@ -7,6 +8,7 @@ from core.database import Base
 
 class CourseTheme(Base):
     __tablename__ = "course_themes"
+    tenant_id = tenant_column()
     __table_args__ = (CheckConstraint("schema_version >= 1", name="ck_course_themes_schema_version"),)
 
     course_id: Mapped[int] = mapped_column(ForeignKey("courses.id", ondelete="CASCADE"), primary_key=True)

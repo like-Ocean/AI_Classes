@@ -8,7 +8,7 @@ from schemas.posts.posts import PostResponse
 
 
 async def get_role_name(user: User, db: AsyncSession) -> Optional[RoleType]:
-    result = await db.execute(select(Role.name).where(Role.id == user.role_id))
+    result = await db.execute(select(Role.name).where(Role.id == user.active_role_id))
     return result.scalar_one_or_none()
 
 
