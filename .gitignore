@@ -191,3 +191,5 @@ worker_models/
 /README_DEV.md
 upload_staging/
 /benchmark_results/
+/LOCAL_TESTING.md
+/.local_testing/

@@ -1,3 +1,4 @@
+from math import ceil
 from fastapi import HTTPException
 from sqlalchemy import select, and_
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -99,11 +100,14 @@ async def delete_module(course_id: int, module_id: int, user: User, db: AsyncSes
     await db.commit()
 
 
-async def get_module_tests(course_id: int, module_id: int, user: User, db: AsyncSession):
+async def get_module_tests(course_id: int, module_id: int, user: User, db: AsyncSession,
+                           page: int = 1, page_size: int = 20):
     await check_course_access(course_id, user, db)
     tests = await load_module_tests(course_id, module_id, db)
     tests_data = []
-    for test in tests:
+    total = len(tests)
+    start = (page - 1) * page_size
+    for test in tests[start:start + page_size]:
         test_dict = {
             "id": test.id,
             "title": test.title,
@@ -119,5 +123,8 @@ async def get_module_tests(course_id: int, module_id: int, user: User, db: Async
 
     return {
         "tests": tests_data,
-        "total": len(tests_data)
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": ceil(total / page_size) if total else 0,
     }

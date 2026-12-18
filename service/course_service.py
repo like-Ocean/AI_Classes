@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_, or_, func
 from sqlalchemy.orm import selectinload
 from fastapi import HTTPException, status
-from models import CourseDraft
+from models import CourseDraft, CourseVersion
 from schemas.course_versions.versions import CourseSnapshot
 from models import (
     Course, Material, CourseEditor, Role, User, Module, MaterialFile,
@@ -242,6 +242,9 @@ async def update_course(
 
 async def delete_course(course_id: int, user: User, db: AsyncSession):
     course = await check_course_access(course_id, user, db, require_creator=True)
+    history = await db.scalar(select(CourseVersion.id).where(CourseVersion.course_id == course_id).limit(1))
+    if course.published_number is not None or history is not None:
+        raise HTTPException(409, 'Published courses cannot be deleted; publication history must be preserved')
     await db.delete(course)
     await db.commit()
 
@@ -261,8 +264,9 @@ async def get_enrolled_students(
     )
     if search:
         query = query.join(User, CourseEnrollment.user_id == User.id)
+        full_name = func.concat_ws(' ', User.last_name, User.first_name, User.patronymic)
         query = query.where(
-            or_(User.full_name.ilike(f"%{search}%"), User.email.ilike(f"%{search}%"))
+            or_(full_name.ilike(f"%{search.strip()}%"), User.email.ilike(f"%{search.strip()}%"))
         )
 
     result = await db.execute(query)

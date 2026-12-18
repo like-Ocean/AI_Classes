@@ -229,8 +229,10 @@ async def get_material_detail(
 async def get_module_tests(
     course_id: int, module_id: int,
     current_teacher: User = Depends(get_current_teacher),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
 ):
     return await module_service.get_module_tests(
-        course_id, module_id, current_teacher, db
+        course_id, module_id, current_teacher, db, page, page_size
     )
