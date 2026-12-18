@@ -4,7 +4,7 @@ from pathlib import Path
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from fastapi import UploadFile, HTTPException, status
-from models import File, MaterialFile, User, HomeworkSubmissionFile, CourseTheme, Job
+from models import File, MaterialFile, CourseDraftFile, CourseVersionFile, User, HomeworkSubmissionFile, CourseTheme, Job
 from core.config import settings
 from core.time_utils import utcnow
 from helpers.storage.lock_helper import storage_guard
@@ -129,6 +129,8 @@ async def delete_file(file_id: int, db: AsyncSession):
         )
 
     references = (
+        select(CourseDraftFile.file_id).where(CourseDraftFile.file_id == file_id),
+        select(CourseVersionFile.file_id).where(CourseVersionFile.file_id == file_id),
         select(HomeworkSubmissionFile.id).where(HomeworkSubmissionFile.file_id == file_id),
         select(CourseTheme.course_id).where(CourseTheme.logo_file_id == file_id),
         select(Job.id).where(Job.file_id == file_id, Job.status.in_(('pending', 'processing'))),

@@ -1,3 +1,4 @@
+from .CourseVersion import CourseVersion, CourseDraft
 from .MaterialTranscription import MaterialTranscription
 from .Course import Course
 from .Module import Module

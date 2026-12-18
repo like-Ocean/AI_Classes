@@ -90,11 +90,13 @@ async def get_test_for_student(
         .options(
             selectinload(Test.questions).selectinload(Question.options)
         )
+        .with_for_update(of=Test)
         .join(Material)
         .join(Module)
         .where(
             and_(
                 Test.id == test_id,
+                Test.active.is_(True),
                 Material.id == material_id,
                 Module.id == module_id,
                 Module.course_id == course_id,

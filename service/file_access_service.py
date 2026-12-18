@@ -8,6 +8,7 @@ from models import (
     Module, Role, User
 )
 from models.common import RoleType
+from models import CourseVersion, CourseVersionFile
 
 
 async def get_file_or_404(file_id: int, db: AsyncSession) -> File:
@@ -28,7 +29,9 @@ async def _get_material_course_ids(file_id: int, db: AsyncSession) -> set[int]:
         .join(Course, Course.id == Module.course_id)
         .where(MaterialFile.file_id == file_id)
     )
-    return set(rows.all())
+    historical = await db.scalars(select(CourseVersion.course_id).join(
+        CourseVersionFile, CourseVersionFile.version_id == CourseVersion.id).where(CourseVersionFile.file_id == file_id))
+    return set(rows.all()) | set(historical.all())
 
 
 async def _get_homework_contexts(file_id: int, db: AsyncSession) -> set[tuple[int, int]]:

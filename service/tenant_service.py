@@ -1,10 +1,11 @@
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 
 from schemas.tenants.tenant import DomainInput, MemberInput, PlanInput, TenantInput
-from models import Domain, Membership, Plan, Role, Tenant
+from models import Domain, Membership, Role, Subscription, Tenant
+from helpers.subscriptions.entitlement_helper import effective_subscription
 
 
 async def find_tenant(tenant_id, db):
@@ -25,9 +26,9 @@ async def add_domain(tenant_id, hostname, db):
 
 async def organization(db):
     tenant = await find_tenant(db.info['tenant_id'], db)
-    plan = await db.get(Plan, tenant.plan)
+    _, _, plan, _ = await effective_subscription(tenant.id, db, lock=True)
     return {'id': tenant.id, 'name': tenant.name, 'plan': plan.name,
-            'features': {'lecture_summaries': plan.lecture_summaries}}
+            'features': {'lecture_summaries': plan.lecture_summaries, 'theme_versions': plan.theme_versions}}
 
 
 async def create(data: TenantInput, db):
@@ -44,9 +45,15 @@ async def register_domain(tenant_id: int, data: DomainInput, db):
     return {'hostname': data.hostname}
 
 
-async def assign_plan(tenant_id: int, data: PlanInput, db):
-    tenant = await find_tenant(tenant_id, db)
+async def assign_plan(tenant_id: int, data: PlanInput, db, admin):
+    tenant = await db.scalar(select(Tenant).where(Tenant.id == tenant_id).with_for_update())
+    if tenant is None:
+        raise HTTPException(404, 'Organization not found')
     tenant.plan = data.plan
+    subscription = await db.get(Subscription, tenant_id)
+    subscription.revision += 1
+    subscription.updated_by = admin.id
+    subscription.updated_at = await db.scalar(select(func.clock_timestamp()))
     await db.commit()
     return {'plan': tenant.plan}
 

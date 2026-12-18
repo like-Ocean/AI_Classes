@@ -1,3 +1,5 @@
+from .subscriptions.subscription_route import router as subscriptions_router
+from .course_versions.version_route import router as course_versions_router
 from .tenants.tenant_route import router as tenants_router
 from .uploads import uploads_router
 from .summaries import summaries_router
@@ -18,6 +20,8 @@ from .journal import journal_route
 from .jobs import jobs_route
 
 routes = [
+    subscriptions_router,
+    course_versions_router,
     tenants_router,
     uploads_router,
     summaries_router,

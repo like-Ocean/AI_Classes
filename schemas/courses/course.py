@@ -17,13 +17,13 @@ class CourseRoleFilter(str, Enum):
 
 # COURSE SCHEMAS
 class CourseCreateRequest(BaseModel):
-    title: str = Field(..., min_length=1, max_length=255)
+    title: str = Field(..., min_length=1, max_length=255, pattern=r"\S")
     description: Optional[str] = None
     img_url: Optional[str] = Field(None, max_length=500)
 
 
 class CourseUpdateRequest(BaseModel):
-    title: Optional[str] = Field(None, min_length=1, max_length=255)
+    title: Optional[str] = Field(None, min_length=1, max_length=255, pattern=r"\S")
     description: Optional[str] = None
     img_url: Optional[str] = Field(None, max_length=500)
 
@@ -39,12 +39,12 @@ class CourseResponse(ORMModel):
 
 # MODULE SCHEMAS
 class ModuleCreateRequest(BaseModel):
-    title: str = Field(..., min_length=1, max_length=255)
+    title: str = Field(..., min_length=1, max_length=255, pattern=r"\S")
     position: int = Field(..., ge=1, description="Позиция модуля в курсе")
 
 
 class ModuleUpdateRequest(BaseModel):
-    title: Optional[str] = Field(None, min_length=1, max_length=255)
+    title: Optional[str] = Field(None, min_length=1, max_length=255, pattern=r"\S")
     position: Optional[int] = Field(None, ge=1)
 
 
@@ -58,7 +58,7 @@ class ModuleResponse(ORMModel):
 # MATERIAL
 class MaterialCreateRequest(BaseModel):
     type: MaterialType
-    title: str = Field(..., min_length=1, max_length=255)
+    title: str = Field(..., min_length=1, max_length=255, pattern=r"\S")
     content_url: Optional[str] = Field(None, max_length=500)
     text_content: Optional[str] = None
     transcript: Optional[str] = None
@@ -89,7 +89,7 @@ class MaterialCreateRequest(BaseModel):
 
 class MaterialUpdateRequest(BaseModel):
     type: Optional[MaterialType] = None
-    title: Optional[str] = Field(None, min_length=1, max_length=255)
+    title: Optional[str] = Field(None, min_length=1, max_length=255, pattern=r"\S")
     content_url: Optional[str] = Field(None, max_length=500)
     text_content: Optional[str] = None
     transcript: Optional[str] = None

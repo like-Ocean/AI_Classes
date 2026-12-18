@@ -1,7 +1,7 @@
 from models.tenants.columns import tenant_column
 from datetime import datetime
 from typing import Optional, List
-from sqlalchemy import String, Integer, ForeignKey, Text, TIMESTAMP, text
+from sqlalchemy import String, Integer, ForeignKey, Text, TIMESTAMP, text, Boolean
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from core.database import Base
 
@@ -11,6 +11,8 @@ class Course(Base):
     tenant_id = tenant_column()
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    versioned: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    published_number: Mapped[int | None] = mapped_column(Integer)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[Optional[str]] = mapped_column(Text)
     img_url: Mapped[Optional[str]] = mapped_column(String(500))  # переделать

@@ -24,7 +24,7 @@ from core.database import Base, get_db
 from core.init_db import init_roles
 from core.security import get_password_hash
 from main import app
-from models import File, Role, User
+from models import Course, File, Role, User
 from models import Test as DBTest
 from models.common import RoleType
 from tests.helpers import DEFAULT_PASSWORD, CourseSetup, UserInfo
@@ -95,7 +95,7 @@ async def clean_database(engine: AsyncEngine, session_factory: async_sessionmake
     tables = ", ".join(preparer.quote(table.name) for table in Base.metadata.sorted_tables)
     async with engine.begin() as conn:
         await conn.execute(text(f"TRUNCATE TABLE {tables} RESTART IDENTITY CASCADE"))
-        await conn.execute(text("INSERT INTO plans VALUES ('Default',false),('Plus',true),('Pro',true)"))
+        await conn.execute(text("INSERT INTO plans(name,lecture_summaries,theme_versions,storage_limit_bytes) VALUES             ('Default',false,false,5368709120),('Plus',true,true,21474836480),('Pro',true,true,53687091200)"))
         await conn.execute(text("INSERT INTO tenants(name,plan) VALUES ('Лотос','Pro')"))
         await conn.execute(text("INSERT INTO domains VALUES ('testserver',1),('localhost',1),('127.0.0.1',1)"))
     async with session_factory() as session:
@@ -198,7 +198,7 @@ CreateCourse = Callable[..., Awaitable[CourseSetup]]
 
 
 @pytest.fixture
-def create_course_with_material(client: AsyncClient) -> CreateCourse:
+def create_course_with_material(client: AsyncClient, session_factory) -> CreateCourse:
     async def _create(
         teacher: UserInfo,
         *,
@@ -208,13 +208,13 @@ def create_course_with_material(client: AsyncClient) -> CreateCourse:
         text_content: Optional[str] = _DEFAULT_TEXT,
         transcript: Optional[str] = None,
     ) -> CourseSetup:
-        course = await client.post(
-            "/api/teacher/courses",
-            json={"title": title, "description": "Test course"},
-            headers=teacher.headers,
-        )
-        assert course.status_code == 201, course.text
-        course_id = course.json()["id"]
+        # Seed the legacy unversioned state for existing CRUD tests. The version
+        # workflow tests exercise both public creation endpoints independently.
+        async with session_factory() as db:
+            course = Course(title=title, description="Test course", creator_id=teacher.id)
+            db.add(course)
+            await db.commit()
+            course_id = course.id
 
         module = await client.post(
             f"/api/teacher/courses/{course_id}/modules",

@@ -6,7 +6,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from core.config import settings
 from helpers.jobs.job_helper import ClaimedJob, ERROR_MESSAGES, LeaseLost, retry_delay
-from models import File, Job, JobAttempt, Material, MaterialFile, PresentationArtifact, TranscriptionArtifact, WorkerHeartbeat, LectureSummaryArtifact
+from models import Course, Module, File, Job, JobAttempt, Material, MaterialFile, PresentationArtifact, TranscriptionArtifact, WorkerHeartbeat, LectureSummaryArtifact
 from helpers.transcriptions.material_helper import apply_transcript
 from helpers.transcriptions.transcription_helper import TranscriptionDraft, transcription_result
 from helpers.presentations.presentation_helper import PresentationDraft, artifact_result
@@ -104,7 +104,10 @@ class PostgresQueue:
             async with db.begin():
                 materials = []
                 if isinstance(result, TranscriptionDraft):
-                    # Lock order matches attachment/edit/detachment: material -> file -> job.
+                    # Publication and media application share course -> material -> file -> job.
+                    await db.scalars(select(Course).join(Module).join(Material).join(MaterialFile).where(
+                        MaterialFile.file_id == result.source_file_id).order_by(Course.id)
+                        .with_for_update(of=Course))
                     materials = (await db.scalars(select(Material).join(MaterialFile).where(
                         MaterialFile.file_id == result.source_file_id).order_by(Material.id)
                         .with_for_update(of=Material))).unique().all()

@@ -3,7 +3,7 @@ from fastapi import Depends, HTTPException, Request
 from sqlalchemy import event, select, text
 from sqlalchemy.orm import Session
 from core.database import get_db
-from models.tenants import Domain, Plan, Tenant
+from models.tenants import Domain
 
 
 def apply_context(connection, tenant_id):
@@ -18,6 +18,10 @@ def restore_tenant(session, transaction, connection):
 
 
 async def bind_tenant(request: Request, db=Depends(get_db)):
+    path = request.url.path
+    db.info['academic_history'] = (
+        path.startswith('/api/teacher/') and '/submissions' in path
+    ) or (request.method == 'GET' and path.startswith('/api/students/') and path.endswith('/submission'))
     values = request.headers.getlist('host')
     try:
         domain = host_header(values[0]) if len(values) == 1 else None
@@ -33,8 +37,5 @@ async def bind_tenant(request: Request, db=Depends(get_db)):
 
 
 async def require_summary(db):
-    tenant_id = db.info.get('tenant_id', 1)
-    allowed = await db.scalar(select(Plan.lecture_summaries).join(Tenant, Tenant.plan == Plan.name)
-                              .where(Tenant.id == tenant_id).with_for_update(read=True, of=Tenant))
-    if not allowed:
-        raise HTTPException(403, 'Lecture summaries are disabled for this organization')
+    from helpers.subscriptions.entitlement_helper import require_feature
+    await require_feature(db, 'lecture_summaries')

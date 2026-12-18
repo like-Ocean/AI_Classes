@@ -1,7 +1,7 @@
 from models.tenants.columns import tenant_column
 from typing import List, Optional
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy import Integer, String, Text, ForeignKey
+from sqlalchemy import Boolean, text, Integer, String, Text, ForeignKey
 from sqlalchemy import Enum as SAEnum
 from core.database import Base
 from ..common import MaterialType
@@ -10,6 +10,7 @@ from ..common import MaterialType
 class Material(Base):
     __tablename__ = "materials"
     tenant_id = tenant_column()
+    active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     module_id: Mapped[int] = mapped_column(

@@ -4,6 +4,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_, or_, func
 from sqlalchemy.orm import selectinload
 from fastapi import HTTPException, status
+from models import CourseDraft
+from schemas.course_versions.versions import CourseSnapshot
 from models import (
     Course, Material, CourseEditor, Role, User, Module, MaterialFile,
     CourseEnrollment, CourseProgress, LessonProgress, Test,
@@ -21,7 +23,7 @@ async def check_course_access(
     course_id: int, user: User, db: AsyncSession, require_creator: bool = False,
     *, allow_admin: bool = False
 ):
-    result = await db.execute(select(Course).where(Course.id == course_id))
+    result = await db.execute(select(Course).where(Course.id == course_id).with_for_update())
     course = result.scalar_one_or_none()
 
     if not course:
@@ -65,8 +67,12 @@ async def create_course(data: CourseCreateRequest, creator: User, db: AsyncSessi
         description=data.description,
         img_url=data.img_url,
         creator_id=creator.id,
+        versioned=True,
     )
     db.add(course)
+    await db.flush()
+    db.add(CourseDraft(course_id=course.id, revision=1, updated_by=creator.id,
+                       content=CourseSnapshot(**data.model_dump()).model_dump(mode='json')))
     await db.commit()
     await db.refresh(course)
 
@@ -428,7 +434,7 @@ async def get_course_progress_overview(
 
     tests_result = await db.execute(
         select(TestAttempt.user_id, func.count(func.distinct(TestAttempt.test_id)))
-        .join(Test, TestAttempt.test_id == Test.id)
+        .join(Test, and_(TestAttempt.test_id == Test.id, Test.active.is_(True)))
         .join(Material, Test.material_id == Material.id)
         .join(Module, Material.module_id == Module.id)
         .where(
@@ -446,7 +452,7 @@ async def get_course_progress_overview(
         select(HomeworkSubmission.student_id, func.count(HomeworkSubmission.id))
         .join(
             HomeworkAssignment,
-            HomeworkSubmission.assignment_id == HomeworkAssignment.id,
+            and_(HomeworkSubmission.assignment_id == HomeworkAssignment.id, HomeworkAssignment.active.is_(True)),
         )
         .where(
             and_(

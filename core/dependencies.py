@@ -66,6 +66,10 @@ async def get_current_user(
             if member is None:
                 raise HTTPException(403, 'Organization membership required')
             user.organization_role_id = member.role_id
+    role_name = await db.scalar(select(Role.name).where(Role.id == user.active_role_id))
+    db.info['actor_id'] = user.id
+    db.info['course_staff'] = role_name in (RoleType.teacher, RoleType.admin)
+    db.info['platform_admin'] = role_name == RoleType.admin
     return user
 
 

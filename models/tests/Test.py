@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 class Test(Base):
     __tablename__ = "tests"
     tenant_id = tenant_column()
+    active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     title: Mapped[str] = mapped_column(String(255), nullable=False)

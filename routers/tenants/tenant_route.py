@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from core.database import get_db
 from core.dependencies import get_current_admin
 from service import tenant_service
+from models import User
 from schemas.tenants.tenant import (
     DomainInput, MemberInput, MembershipResponse, OrganizationResponse,
     PlanInput, TenantInput, TenantResponse
@@ -28,8 +29,11 @@ async def register_domain(tenant_id: int, data: DomainInput, db: AsyncSession = 
 
 
 @admin.put('/{tenant_id}/plan', response_model=PlanInput)
-async def assign_plan(tenant_id: int, data: PlanInput, db: AsyncSession = Depends(get_db)):
-    return await tenant_service.assign_plan(tenant_id, data, db)
+async def assign_plan(
+    tenant_id: int, data: PlanInput, admin_user: User = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db)
+):
+    return await tenant_service.assign_plan(tenant_id, data, db, admin_user)
 
 
 @admin.put('/{tenant_id}/members/{user_id}', response_model=MembershipResponse)

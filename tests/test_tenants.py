@@ -16,7 +16,7 @@ async def test_two_domains_courses_files_jobs_and_roles(client, create_user, cre
     tenant = second.json()['id']
     assert (await client.post(app, headers=admin.headers, json={'hostname': 'school.example', 'name': 'Other'})).status_code == 409
     assert (await client.get('/api/organization', headers={'Host': 'unknown.example', 'X-Forwarded-Host': 'localhost'})).status_code == 404
-    assert (await client.get('/api/organization', headers=other_host)).json()['features'] == {'lecture_summaries': False}
+    assert (await client.get('/api/organization', headers=other_host)).json()['features'] == {'lecture_summaries': False, 'theme_versions': False}
     assert (await client.get('/api/users/profile', headers={**other_host, **teacher.headers})).status_code in (401, 403)
 
     async def member(role):
@@ -95,6 +95,15 @@ async def test_student_enrollment_is_independent_of_teacher_role(client, create_
                                   json={'title': 'Лаборатория', 'description': 'Практика'})
     assert new_course.status_code == 201
     course_id = new_course.json()['id']
+    draft = (await client.get(f'/api/courses/{course_id}/draft', headers=school_admin)).json()
+    draft['content']['modules'] = [{'title': 'Module', 'position': 1, 'materials': [
+        {'title': 'Lesson', 'position': 1, 'type': 'text', 'text_content': 'Learning content'}]}]
+    saved = await client.put(f'/api/courses/{course_id}/draft', headers=school_admin,
+                             json={'expected_revision': draft['revision'], 'content': draft['content']})
+    assert saved.status_code == 200
+    published = await client.post(f'/api/courses/{course_id}/versions/publish', headers=school_admin,
+                                  json={'expected_revision': saved.json()['revision']})
+    assert published.status_code == 201, published.text
     application = await client.post(f'/api/students/courses/{course_id}/apply', headers=school_student)
     assert application.status_code == 201
     approved = await client.post(f"/api/teacher/applications/{application.json()['id']}/approve", headers=school_admin)

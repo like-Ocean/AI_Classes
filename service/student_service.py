@@ -234,7 +234,7 @@ async def get_my_courses_progress(
 
     completed_tests_result = await db.execute(
         select(Module.course_id, func.count(func.distinct(TestAttempt.test_id)))
-        .join(Test, TestAttempt.test_id == Test.id)
+        .join(Test, and_(TestAttempt.test_id == Test.id, Test.active.is_(True)))
         .join(Material, Test.material_id == Material.id)
         .join(Module, Material.module_id == Module.id)
         .where(
@@ -252,7 +252,7 @@ async def get_my_courses_progress(
         select(HomeworkAssignment.course_id, func.count(HomeworkSubmission.id))
         .join(
             HomeworkSubmission,
-            HomeworkSubmission.assignment_id == HomeworkAssignment.id,
+            and_(HomeworkSubmission.assignment_id == HomeworkAssignment.id, HomeworkAssignment.active.is_(True)),
         )
         .where(
             and_(

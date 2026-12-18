@@ -1,3 +1,5 @@
+from helpers.course_versions.visibility_helper import require_editable
+from service.course_service import check_course_access
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from core.database import get_db
@@ -22,6 +24,8 @@ async def generate_test(
     current_teacher: User = Depends(get_current_teacher),
     db: AsyncSession = Depends(get_db)
 ):
+    await check_course_access(course_id, current_teacher, db, allow_admin=True)
+    await require_editable(course_id, db)
     test = await generate_test_with_ai(
         course_id=course_id, module_id=module_id,
         material_id=material_id,

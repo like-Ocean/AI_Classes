@@ -1,7 +1,8 @@
-from .tenants import Domain, Membership, Plan, Tenant
+from .tenants import Domain, Membership, Plan, Subscription, Tenant
 from .common import MaterialType, QuestionType, RoleType
 from .users import Role, User, RefreshToken
 from .courses import (
+    CourseVersion, CourseDraft,
     Course,
     Module,
     Material,
@@ -24,7 +25,7 @@ from .journal import JournalSession, JournalAttendance, JournalGrade, JournalHis
 from .jobs import Job, JobAttempt, WorkerHeartbeat
 
 __all__ = [
-    "Domain", "Membership", "Plan", "Tenant",
+    "Domain", "Membership", "Plan", "Subscription", "Tenant",
     "UploadSession",
     "MaterialType",
     "QuestionType",
@@ -69,3 +70,5 @@ __all__ = [
     "JobAttempt",
     "WorkerHeartbeat",
 ]
+
+from .courses.CourseVersion import CourseVersionFile, CourseDraftFile

@@ -1,7 +1,7 @@
 from models.tenants.columns import tenant_column
 from datetime import datetime
 from typing import TYPE_CHECKING, List
-from sqlalchemy import Integer, Text, DateTime, ForeignKey, JSON, text
+from sqlalchemy import Boolean, Integer, Text, DateTime, ForeignKey, JSON, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from core.database import Base
 
@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 class HomeworkAssignment(Base):
     __tablename__ = "homework_assignments"
     tenant_id = tenant_column()
+    active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     course_id: Mapped[int] = mapped_column(

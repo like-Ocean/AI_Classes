@@ -27,6 +27,7 @@ class TenantResponse(PlanInput):
 
 class TenantFeatures(BaseModel):
     lecture_summaries: bool
+    theme_versions: bool = False
 
 
 class OrganizationResponse(TenantResponse):

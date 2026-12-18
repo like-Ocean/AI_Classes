@@ -1,10 +1,12 @@
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
-from models import MaterialFile, MaterialTranscription
+from models import Course, Module, MaterialFile, MaterialTranscription
 
 
 async def apply_transcript(db, material, file_id, artifact, document):
-    """Caller holds the material row lock. Keep manual edits and apply a file only once."""
+    versioned = await db.scalar(select(Course.versioned).join(Module).where(Module.id == material.module_id))
+    if versioned:
+        return
     linked = await db.scalar(select(MaterialFile.id).where(
         MaterialFile.material_id == material.id, MaterialFile.file_id == file_id).limit(1))
     if linked is None:
