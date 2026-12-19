@@ -105,3 +105,16 @@ async def test_invalid_json_rejected():
     service = make_service(lambda r: httpx.Response(200, json={'choices': [{'message': {'content': 'not JSON'}}]}))
     with pytest.raises(AIServiceError, match='Invalid AI test structure'):
         await service.generate_test('Lesson', 3)
+
+
+async def test_truncated_feedback_is_not_returned_as_complete():
+    def handle(request):
+        assert json.loads(request.content)['max_tokens'] == 4000
+        return httpx.Response(200, json={'choices': [
+            {'finish_reason': 'length', 'message': {'content': 'incomplete'}}]})
+
+    client = make_service(handle, AI_MAX_TOKENS=4000)
+    with pytest.raises(AIServiceError, match='token limit'):
+        await client.generate_feedback(material_title='Lesson', material_content='Text', score=100,
+            passed=True, total_questions=2, correct_count=2, incorrect_count=0,
+            partial_correct_count=0, incorrect_questions_with_answers=[])

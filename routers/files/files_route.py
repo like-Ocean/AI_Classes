@@ -42,6 +42,7 @@ async def download_file(
         file.file_path,
         media_type=file.mime_type,
         filename=file.original_filename,
+        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
     )
 
 

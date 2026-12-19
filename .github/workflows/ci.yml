@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -36,14 +39,15 @@ jobs:
       TIMEWEB_AGENT_ACCESS_ID: ci-agent-access-id
       TIMEWEB_API_KEY: ""
       TEST_DATABASE_URL: postgresql+asyncpg://db_user:db_pass@127.0.0.1:5432/db_test
-      PIP_EXTRA_INDEX_URL: https://download.pytorch.org/whl/cpu
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -55,6 +59,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt -r requirements-dev.txt
+          pip check
 
       - name: Compile all modules
         run: python -m compileall -q . -x '/(.venv|.git)/'
@@ -64,3 +69,6 @@ jobs:
 
       - name: Run tests
         run: pytest
+
+      - name: Build standalone API
+        run: docker build --target api -t lotos-api:ci .

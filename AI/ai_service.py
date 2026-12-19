@@ -46,7 +46,10 @@ class AIService:
             data = response.json()
             if data.get('error'):
                 raise AIServiceError('AI provider reported an error')
-            content = data['choices'][0]['message']['content']
+            choice = data['choices'][0]
+            if choice.get('finish_reason') == 'length':
+                raise AIServiceError('AI response exceeded the token limit')
+            content = choice['message']['content']
             if not isinstance(content, str) or not content.strip():
                 raise ValueError('Empty content')
             return content.strip()
@@ -73,7 +76,7 @@ class AIService:
         return await self._complete([
             {'role': 'system', 'content': 'Ты - опытный преподаватель. Дай персонализированный конструктивный фидбек студенту.'},
             {'role': 'user', 'content': get_feedback_prompt(**kwargs)},
-        ], max_tokens=1000)
+        ], max_tokens=self.config.AI_MAX_TOKENS)
 
     @staticmethod
     def _parse_json_response(content: str):

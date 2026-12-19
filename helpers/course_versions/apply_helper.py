@@ -40,6 +40,8 @@ async def validate_snapshot(course, content, user, db, *, publishing=False):
                         raise HTTPException(422, 'Assessment does not belong to this material')
             if publishing:
                 for test in material.tests:
+                    if (test.rules.sample_size or 0) > len(test.questions):
+                        raise HTTPException(422, 'Недостаточно вопросов для случайной выборки')
                     if test.status != 'published':
                         raise HTTPException(422, 'Review all included tests before publication')
                     if len(test.questions) != test.num_questions or len({q.position for q in test.questions}) != len(test.questions):
@@ -73,6 +75,7 @@ async def apply_test(data, material, module, user, db):
             old.active = True
             return
     values = data.model_dump(exclude={'id', 'questions'})
+    values['rules'] = data.rules.model_dump(mode='json')
     test = DBTest(**values, material_id=material.id, module_id=module.id, created_by=user.id, active=True)
     db.add(test)
     await db.flush()

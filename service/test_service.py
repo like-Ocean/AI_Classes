@@ -50,6 +50,7 @@ async def create_test(
     
     test = Test(
         title=data.title,
+        rules=data.rules.model_dump(mode='json'),
         num_questions=data.num_questions,
         time_limit_seconds=data.time_limit_seconds,
         pass_threshold=data.pass_threshold,
@@ -128,11 +129,15 @@ async def update_test(
             detail="Test not found"
         )
 
+    if data.rules is not None:
+        test.rules = data.rules.model_dump(mode='json')
     if data.title is not None:
         test.title = data.title
     if data.num_questions is not None:
         test.num_questions = data.num_questions
-    if data.time_limit_seconds is not None:
+    if (test.rules.get('sample_size') or 0) > test.num_questions:
+        raise HTTPException(422, 'Недостаточно вопросов в наборе')
+    if 'time_limit_seconds' in data.model_fields_set:
         test.time_limit_seconds = data.time_limit_seconds
     if data.pass_threshold is not None:
         test.pass_threshold = data.pass_threshold

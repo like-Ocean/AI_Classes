@@ -144,6 +144,7 @@ def serialize_comment(
 ) -> CommentResponse:
     return CommentResponse(
         id=comment.id,
+        parent_id=comment.parent_id,
         content=comment.content,
         is_anonymous=comment.is_anonymous,
         author_name=build_author_name(author, comment.is_anonymous),

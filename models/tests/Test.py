@@ -2,6 +2,7 @@ from models.tenants.columns import tenant_column
 from typing import TYPE_CHECKING, List, Optional
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import Integer, String, ForeignKey, Boolean, text
+from sqlalchemy.dialects.postgresql import JSONB
 from core.database import Base
 
 
@@ -15,6 +16,7 @@ if TYPE_CHECKING:
 class Test(Base):
     __tablename__ = "tests"
     tenant_id = tenant_column()
+    rules: Mapped[dict] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)

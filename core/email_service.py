@@ -1,6 +1,7 @@
+import logging
+from core.event_log import event
 import asyncio
 import smtplib
-import traceback
 from email.message import EmailMessage
 from core.config import settings
 
@@ -15,7 +16,7 @@ def _normalized_password(host: str, password: str):
     return password
 
 
-def _send_email_sync(to_email: str, subject: str, body: str):
+def _send_email_sync(to_email: str, subject: str, body: str, *, message_id: str | None = None):
     smtp_host = settings.EFFECTIVE_SMTP_HOST
     smtp_port = settings.EFFECTIVE_SMTP_PORT
     smtp_username = settings.EFFECTIVE_SMTP_USERNAME
@@ -27,6 +28,8 @@ def _send_email_sync(to_email: str, subject: str, body: str):
     msg["Subject"] = subject
     msg["From"] = settings.EFFECTIVE_SMTP_FROM_EMAIL
     msg["To"] = to_email
+    if message_id:
+        msg["Message-ID"] = message_id
     msg.set_content(body)
 
     if use_ssl:
@@ -73,8 +76,7 @@ async def send_teacher_role_change_email(to_email: str, full_name: str, assigned
         await asyncio.to_thread(_send_email_sync, to_email, subject, body)
         return True
     except Exception as e:
-        print(f"Failed to send role change email to {to_email}: {e}")
-        traceback.print_exc()
+        event('mail.role_failed', level=logging.WARNING, error=e)
         return False
 
 
@@ -97,6 +99,5 @@ async def send_password_reset_email(to_email: str, reset_link: str, full_name: s
         await asyncio.to_thread(_send_email_sync, to_email, subject, body)
         return True
     except Exception as e:
-        print(f"Failed to send password reset email to {to_email}: {e}")
-        traceback.print_exc()
+        event('mail.reset_failed', level=logging.WARNING, error=e)
         return False

@@ -262,6 +262,8 @@ async def test_private_file_range_requests(
     response = await client.get(url, headers={**student.headers, 'Range': 'bytes=2-5'})
     assert response.status_code == 206
     assert response.content == b'2345'
+    assert response.headers['cache-control'] == 'private, no-store'
+    assert response.headers['x-content-type-options'] == 'nosniff'
     assert response.headers['content-range'] == 'bytes 2-5/10'
     assert response.headers['content-type'] == mime
     assert (await client.get(url, headers={**student.headers, 'Range': 'bytes=20-30'})).status_code == 416

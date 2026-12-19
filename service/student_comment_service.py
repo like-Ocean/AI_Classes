@@ -17,6 +17,17 @@ from schemas.comments.comments import (
 )
 
 
+async def bind_parent(comment, parent_id, db):
+    if parent_id is None:
+        return
+    parent = await db.scalar(select(Comment.id).where(
+        Comment.id == parent_id, Comment.material_id == comment.material_id,
+        Comment.test_id == comment.test_id).with_for_update(read=True, key_share=True))
+    if parent is None:
+        raise HTTPException(404, 'Комментарий не найден в этом обсуждении')
+    comment.parent_id = parent_id
+
+
 async def create_material_comment(
     course_id: int, module_id: int,
     material_id: int, data: CreateCommentRequest,
@@ -33,6 +44,7 @@ async def create_material_comment(
         content=normalize_comment_content(data.content),
         is_anonymous=data.is_anonymous,
     )
+    await bind_parent(comment, data.parent_id, db)
     db.add(comment)
     await db.commit()
     await db.refresh(comment)
@@ -54,6 +66,7 @@ async def create_test_comment(
         content=normalize_comment_content(data.content),
         is_anonymous=data.is_anonymous,
     )
+    await bind_parent(comment, data.parent_id, db)
     db.add(comment)
     await db.commit()
     await db.refresh(comment)

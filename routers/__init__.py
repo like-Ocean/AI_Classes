@@ -1,3 +1,4 @@
+from .question_bank.bank_route import router as bank_router
 from .subscriptions.subscription_route import router as subscriptions_router
 from .course_versions.version_route import router as course_versions_router
 from .tenants.tenant_route import router as tenants_router
@@ -19,7 +20,11 @@ from .course_theme import course_theme_route
 from .journal import journal_route
 from .jobs import jobs_route
 
+from .notifications.notifications_route import router as notifications_router
+
 routes = [
+    notifications_router,
+    bank_router,
     subscriptions_router,
     course_versions_router,
     tenants_router,

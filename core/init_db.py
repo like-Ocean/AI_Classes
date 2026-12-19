@@ -23,10 +23,7 @@ async def init_roles(session: AsyncSession):
 
         session.add_all(roles)
         await session.commit()
-        print("Roles initialized")
-
-    except Exception as e:
-        print(f"Error initializing roles: {str(e)}")
+    except Exception:
         await session.rollback()
         raise
 
@@ -36,7 +33,6 @@ async def init_admin_user(session: AsyncSession):
         select(User).where(User.email == settings.ADMIN_EMAIL)
     )
     if result.scalar_one_or_none():
-        print("Admin user already exists")
         return
 
     admin_role = await session.execute(

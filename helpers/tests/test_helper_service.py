@@ -12,7 +12,7 @@ async def get_test_attempt_with_validation(
     load_questions: bool = False,
     load_answers: bool = False
 ) -> TestAttempt:
-    query = select(TestAttempt)
+    query = select(TestAttempt).with_for_update(of=TestAttempt)
     if load_test:
         if load_questions:
             from models import Test, Question
@@ -68,7 +68,7 @@ async def get_test_attempt_by_id(
     load_questions: bool = False,
     load_answers: bool = False
 ) -> TestAttempt:
-    query = select(TestAttempt)
+    query = select(TestAttempt).with_for_update(of=TestAttempt)
     if load_test:
         if load_questions:
             from models import Test, Question

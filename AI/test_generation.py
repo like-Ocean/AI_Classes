@@ -10,7 +10,7 @@ from models.common import QuestionType
 from service.course_service import check_course_access
 import logging
 
-logger = logging.getLogger(__name__)
+from core.event_log import event
 
 AI_GENERATION_ATTEMPTS = 2
 ALLOWED_QUESTION_TYPES = frozenset({"single", "multiple"})
@@ -111,10 +111,7 @@ async def generate_test_with_ai(
             break
         except Exception as e:
             ai_response = None
-            logger.warning(
-                "AI test generation attempt %s/%s failed (%s)",
-                attempt, AI_GENERATION_ATTEMPTS, type(e).__name__
-            )
+            event('ai.test_attempt_failed', level=logging.WARNING, error=e, attempt=attempt)
 
     if ai_response is None:
         raise HTTPException(

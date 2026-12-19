@@ -1,6 +1,7 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from typing import Optional, List
 from models.common import QuestionType
+from .rules import AttemptRules
 from schemas.common.base import ORMModel, PaginationMeta
 
 
@@ -19,14 +20,22 @@ class GenerateTestRequest(BaseModel):
 
 
 class TestCreateRequest(BaseModel):
+    rules: AttemptRules = Field(default_factory=AttemptRules)
     title: str = Field(..., min_length=1, max_length=255)
     num_questions: int = Field(..., ge=1, description="Количество вопросов")
     time_limit_seconds: Optional[int] = Field(None, ge=60, description="Лимит времени в секундах")
     pass_threshold: int = Field(..., ge=0, le=100, description="Проходной балл в процентах")
     status: str = Field(default="draft", description="Статус теста: draft, published")
 
+    @model_validator(mode='after')
+    def validate_sample_size(self):
+        if (self.rules.sample_size or 0) > self.num_questions:
+            raise ValueError('Недостаточно вопросов в наборе')
+        return self
+
 
 class TestUpdateRequest(BaseModel):
+    rules: AttemptRules | None = None
     title: Optional[str] = Field(None, min_length=1, max_length=255)
     num_questions: Optional[int] = Field(None, ge=1)
     time_limit_seconds: Optional[int] = Field(None, ge=60)
@@ -35,6 +44,7 @@ class TestUpdateRequest(BaseModel):
 
 
 class TestResponse(ORMModel):
+    rules: AttemptRules = Field(default_factory=AttemptRules)
     id: int
     title: str
     num_questions: int

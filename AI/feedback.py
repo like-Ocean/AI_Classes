@@ -1,3 +1,5 @@
+import logging
+from core.event_log import event
 from typing import Dict, Any
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -8,6 +10,7 @@ from models import (
     Question, Test, TestAttemptFeedback
 )
 from AI.ai_service import ai_service
+from helpers.tests.variant_helper import issued
 
 
 async def generate_feedback_for_attempt(test_attempt: TestAttempt, db: AsyncSession) -> TestAttemptFeedback:
@@ -37,7 +40,7 @@ async def generate_feedback_for_attempt(test_attempt: TestAttempt, db: AsyncSess
             incorrect_questions_with_answers=analysis["incorrect_questions_with_answers"]
         )
     except Exception as e:
-        print(f"AI feedback failed: {e}")
+        event('ai.feedback_fallback', level=logging.WARNING, error=e)
         feedback_text = _create_fallback_feedback(analysis)
 
     feedback = TestAttemptFeedback(
@@ -51,7 +54,7 @@ async def generate_feedback_for_attempt(test_attempt: TestAttempt, db: AsyncSess
     try:
         await db.commit()
     except Exception as commit_error:
-        print(f"DB commit failed: {commit_error}")
+        event('feedback.commit_failed', level=logging.WARNING, error=commit_error)
         await db.rollback()
         raise
 
@@ -81,6 +84,7 @@ async def _analyze_test_results_with_context(attempt: TestAttempt, db: AsyncSess
     partial_correct_count = 0
     incorrect_questions_with_answers = []
 
+    questions = {q.id: q for q in issued(attempt)} if attempt.variant else {}
     for qa in attempt.question_attempts:
         if qa.is_correct:
             continue
@@ -90,7 +94,7 @@ async def _analyze_test_results_with_context(attempt: TestAttempt, db: AsyncSess
         if partial_score > 0:
             partial_correct_count += 1
 
-        question = qa.question
+        question = questions.get(qa.question_id) or qa.question
         correct_options = [opt for opt in question.options if opt.is_correct]
         correct_answer_text = ", ".join([opt.content for opt in correct_options])
 

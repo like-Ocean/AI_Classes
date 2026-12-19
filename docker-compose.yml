@@ -55,7 +55,7 @@ services:
       DB_HOST: db
       APP_HOST: "0.0.0.0"
       CODE_RUNNER_URL: ${CODE_RUNNER_URL:-http://runner-relay:18102}
-    command: uvicorn main:app --host 0.0.0.0 --port 8000
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --log-level warning
     networks:
       - internal
       - shared-net

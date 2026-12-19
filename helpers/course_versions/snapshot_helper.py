@@ -44,7 +44,7 @@ async def snapshot(course, db):
 
 async def snapshot_test(test, db):
     data = {key: getattr(test, key) for key in
-        ('id', 'title', 'num_questions', 'time_limit_seconds', 'pass_threshold', 'status', 'generated_by_nn')}
+        ('id', 'title', 'num_questions', 'time_limit_seconds', 'pass_threshold', 'status', 'generated_by_nn', 'rules')}
     questions = (await db.scalars(
         select(Question).where(Question.test_id == test.id).order_by(Question.position, Question.id)
     )).all()

@@ -3,12 +3,15 @@ from typing import List, Optional
 from datetime import datetime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import Integer, ForeignKey, Boolean, TIMESTAMP, text, Index
+from sqlalchemy.dialects.postgresql import JSONB
 from core.database import Base
 
 
 class TestAttempt(Base):
     __tablename__ = "test_attempts"
     tenant_id = tenant_column()
+    variant: Mapped[dict | None] = mapped_column(JSONB)
+    deadline_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True))
     __table_args__ = (
         Index("idx_user_test_attempt", "user_id", "test_id"),
         Index(

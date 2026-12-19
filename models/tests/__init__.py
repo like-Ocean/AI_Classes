@@ -1,3 +1,4 @@
+from .BankQuestion import BankQuestion
 from .Test import Test
 from .Question import Question
 from .AnswerOption import AnswerOption
@@ -6,6 +7,7 @@ from .QuestionAttempt import QuestionAttempt
 from .TestAttemptFeedback import TestAttemptFeedback
 
 __all__ = [
+    "BankQuestion",
     "Test",
     "Question",
     "AnswerOption",

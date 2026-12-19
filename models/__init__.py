@@ -25,7 +25,10 @@ from .posts import Post
 from .journal import JournalSession, JournalAttendance, JournalGrade, JournalHistory
 from .jobs import Job, JobAttempt, WorkerHeartbeat
 
+from .notifications import Notification, NotificationSetting
+
 __all__ = [
+    "Notification", "NotificationSetting",
     "Domain", "Membership", "Plan", "Subscription", "Tenant",
     "UploadSession",
     "MaterialType",

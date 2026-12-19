@@ -17,6 +17,7 @@ class Comment(Base):
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    parent_id: Mapped[int | None] = mapped_column(ForeignKey("comments.id", ondelete="SET NULL"))
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     material_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("materials.id", ondelete="CASCADE"), nullable=True, index=True

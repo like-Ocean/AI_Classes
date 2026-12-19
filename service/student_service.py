@@ -473,7 +473,7 @@ async def get_material_detail(
             {
                 "id": test.id,
                 "title": test.title,
-                "num_questions": test.num_questions,
+                "num_questions": test.rules.get("sample_size") or test.num_questions,
                 "time_limit_seconds": test.time_limit_seconds,
                 "pass_threshold": test.pass_threshold,
             }

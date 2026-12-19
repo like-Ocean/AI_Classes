@@ -92,3 +92,24 @@ def test_fallback_feedback(score, passed, correct, phrase):
     assert phrase in result
     if correct == 4:
         assert 'ошиб' not in result.lower()
+
+
+async def test_legacy_attempt_without_variant_can_finish_and_be_reviewed(client, quiz, session_factory):
+    async with session_factory() as db:
+        attempt = Attempt(test_id=quiz.tid, user_id=quiz.student.id, attempt_number=1)
+        db.add(attempt)
+        await db.flush()
+        aid = attempt.id
+        await db.commit()
+
+    headers = quiz.student.headers
+    preview = await client.get(quiz.student_path, headers=headers)
+    assert preview.json()['attempt_id'] == aid
+    assert preview.json()['deadline_at'] is None
+    response = await client.post(f'{quiz.student_path}/attempts/{aid}/submit',
+        headers=headers, json={'answers': [
+            {'question_id': quiz.qid, 'answer': {'selected_option_ids': [quiz.oid]}}]})
+    assert response.status_code == 200, response.text
+    result = await client.get(f'/api/students/test-attempts/{aid}/result', headers=headers)
+    assert result.json()['score'] == 100
+    assert result.json()['questions_results'][0]['correct_option_ids'] is None

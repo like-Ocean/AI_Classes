@@ -1,7 +1,9 @@
+from core.event_log import event
 from schemas.jobs.jobs import JobResponse
 
 
 def job_response(job):
+    event('job.response', job_id=job.id)
     return JobResponse(
         task_id=job.id, type=job.type, file_id=job.file_id, status=job.status,
         attempts=job.attempts, max_attempts=job.max_attempts, result=job.result,

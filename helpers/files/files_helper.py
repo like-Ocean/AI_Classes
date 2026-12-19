@@ -56,7 +56,6 @@ async def process_files(db, material_id: int, files: List[File]):
             )
         )
         if existing.scalar_one_or_none():
-            print(f"File {file.filename} already attached, skipping")
             continue
 
         material_file = MaterialFile(material_id=material_id, file_id=file.id)

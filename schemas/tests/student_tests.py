@@ -3,6 +3,7 @@ from typing import List, Optional, Dict, Any
 from datetime import datetime
 from models.common import QuestionType
 from schemas.common.base import ORMModel
+from .rules import AttemptRules
 
 
 # TEST FOR STUDENT (БЕЗ ПРАВИЛЬНЫХ ОТВЕТОВ)
@@ -22,6 +23,9 @@ class TestQuestionForStudent(ORMModel):
 
 
 class TestForStudent(ORMModel):
+    rules: AttemptRules
+    attempt_id: int | None = None
+    deadline_at: datetime | None = None
     id: int
     title: str
     num_questions: int
@@ -40,6 +44,7 @@ class TestAttemptBase(ORMModel):
     passed: Optional[bool]
     attempt_number: int
     started_at: datetime
+    deadline_at: datetime | None = None
     finished_at: Optional[datetime]
     blocked_until: Optional[datetime]
     current_question_id: Optional[int]
@@ -73,12 +78,14 @@ class QuestionAttemptResponse(ORMModel):
 # TEST RESULTS (РЕЗУЛЬТАТЫ)
 
 class QuestionResult(BaseModel):
+    options: list[TestOptionForStudent] = Field(default_factory=list)
     question_id: int
     question_text: str
     student_answer: Optional[Dict[str, Any]]
-    is_correct: bool
+    correct_option_ids: list[int] | None = None
+    is_correct: bool | None
     hint_used: bool
-    partial_score: int = Field(
+    partial_score: int | None = Field(
         ...,
         description="Частичный балл за вопрос (0-100%)"
     )
@@ -89,11 +96,13 @@ class QuestionResult(BaseModel):
 
 
 class TestResultResponse(BaseModel):
+    deadline_at: datetime | None = None
     attempt_id: int
     test_id: int
     test_title: str
     attempt_number: int
     started_at: datetime
+    deadline_at: datetime | None = None
     finished_at: Optional[datetime]
     total_questions: int
     score: Optional[int]
@@ -109,6 +118,7 @@ class MyTestAttemptSummary(ORMModel):
     test_title: str
     attempt_number: int
     started_at: datetime
+    deadline_at: datetime | None = None
     finished_at: Optional[datetime]
     score: Optional[int]
     passed: Optional[bool]

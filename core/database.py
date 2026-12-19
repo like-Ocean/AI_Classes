@@ -4,7 +4,7 @@ from core.config import settings
 
 engine = create_async_engine(
     settings.DATABASE_URL,
-    echo=settings.DEBUG,
+    echo=False,
     hide_parameters=True,  # SQL logs must not include private document contents.
     pool_size=20,
     max_overflow=10,

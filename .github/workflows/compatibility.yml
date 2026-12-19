@@ -1,0 +1,74 @@
+name: API and worker
+on:
+  push:
+    branches: [next, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: db_test
+          POSTGRES_USER: db_user
+          POSTGRES_PASSWORD: db_pass
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U db_user -d db_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      ENV: test
+      DB_NAME: db_test
+      DB_USER: db_user
+      DB_PASSWORD: db_pass
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+      SECRET_KEY: ci-secret-key-not-for-production
+      ADMIN_EMAIL: admin@example.com
+      ADMIN_PASSWORD: ci-admin-password
+      TIMEWEB_AGENT_ACCESS_ID: ci-agent-access-id
+      TIMEWEB_API_KEY: ""
+      TEST_DATABASE_URL: postgresql+asyncpg://db_user:db_pass@127.0.0.1:5432/db_test
+
+      MEDIA_WORKER_ROOT: ../media-worker
+    steps:
+      - name: Checkout current revision
+        uses: actions/checkout@v6
+        with:
+          path: AI_Classes
+          persist-credentials: false
+      - name: Checkout peer
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ github.repository_owner }}/media-worker
+          ref: ${{ vars.PEER_REF || 'next' }}
+          token: ${{ secrets.PEER_READ_TOKEN || github.token }}
+          path: media-worker
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Record both revisions
+        run: |
+          git -C AI_Classes rev-parse HEAD
+          git -C media-worker rev-parse HEAD
+      - name: Install both dependency sets
+        working-directory: AI_Classes
+        run: |
+          python -m pip install -r requirements.txt -r requirements-dev.txt -r ../media-worker/requirements.txt
+          python -m pip check
+      - name: Apply migrations and run integration tests
+        working-directory: AI_Classes
+        run: |
+          python -m alembic upgrade head
+          python -m pytest

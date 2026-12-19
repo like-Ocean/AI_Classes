@@ -77,12 +77,19 @@ def decode_password_reset_token(token: str):
 
 def decode_token(token: str):
     try:
-        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
-        return payload
-    except jwt.ExpiredSignatureError:
-        print("Token expired")
-    except jwt.InvalidSignatureError:
-        print("Invalid signature")
-    except PyJWTError as e:
-        print(f"Other JWT error: {e}")
-    return None
+        payload = jwt.decode(
+            token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM],
+            options={'require': ['exp', 'sub', 'type']},
+        )
+    except (PyJWTError, TypeError, ValueError, OverflowError):
+        return None
+    subject = payload['sub']
+    if not isinstance(subject, str) or not subject.isascii() or not subject.isdecimal():
+        return None
+    if len(subject) > 10 or not 0 < int(subject) <= 2_147_483_647:
+        return None
+    if type(payload['exp']) is not int or payload['type'] not in ('access', 'refresh', 'password_reset'):
+        return None
+    if payload['type'] == 'refresh' and not payload.get('jti'):
+        return None
+    return payload

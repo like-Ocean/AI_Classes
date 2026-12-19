@@ -1,0 +1,37 @@
+# API host only. The worker connects through the private network.
+services:
+  db:
+    env_file: !reset []
+    ports: !override
+      - "${DB_PRIVATE_IP:?Set the database host VPN IP}:5432:5432"
+
+  migrate:
+    volumes: !reset []
+
+  app:
+    environment:
+      ENV: production
+      DEBUG: "false"
+      APP_RELOAD: "false"
+      APP_LOG_LEVEL: INFO
+      UPLOAD_DIR: /app/uploads
+      UPLOAD_STAGING_DIR: /app/upload_staging
+      PROCESSED_DIR: /app/processed
+    ports: !override
+      - "127.0.0.1:8000:8000"
+    volumes: !override
+      - type: bind
+        source: ${MEDIA_STORAGE_ROOT:?Mount shared storage}/uploads
+        target: /app/uploads
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${MEDIA_STORAGE_ROOT:?Mount shared storage}/upload_staging
+        target: /app/upload_staging
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${MEDIA_STORAGE_ROOT:?Mount shared storage}/processed
+        target: /app/processed
+        bind:
+          create_host_path: false

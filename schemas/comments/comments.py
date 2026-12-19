@@ -5,6 +5,7 @@ from schemas.common.base import PaginationMeta
 
 
 class CreateCommentRequest(BaseModel):
+    parent_id: int | None = Field(None, gt=0)
     content: str = Field(..., min_length=1, max_length=2000)
     is_anonymous: bool = Field(False, description="Показывать автора как 'Аноним'")
 
@@ -15,6 +16,7 @@ class CommentReactionRequest(BaseModel):
 
 class CommentResponse(BaseModel):
     id: int
+    parent_id: int | None = Field(None, gt=0)
     content: str
     is_anonymous: bool
     author_name: str

@@ -1,4 +1,9 @@
+import asyncio
+from contextlib import suppress
 import os
+import logging
+from core.event_log import configure_logging, event
+from core.request_logging import RequestLogging
 from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI
 from helpers.tenants.context import bind_tenant
@@ -13,6 +18,7 @@ from core.database import engine
 from core.config import settings
 from core.init_db import init_database
 from routers import routes
+from helpers.notifications.delivery import run_notifications
 from helpers.uploads.middleware_helper import TusMiddleware
 
 load_dotenv()
@@ -20,30 +26,29 @@ load_dotenv()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    if settings.ENV == "development" or settings.ENV == "production":
-        # async with engine.begin() as conn:
-        #     await conn.run_sync(Base.metadata.create_all)
-        print("")
-
+    configure_logging('api', settings.APP_LOG_LEVEL)
     try:
         await init_database()
-    except Exception as e:
-        print(f"Failed to initialize database: {e}")
-        if settings.ENV == "production":
-            raise
-
-    print("Application started successfully")
-
-    yield
-
-    await engine.dispose()
+    except Exception as error:
+        event('database.init_failed', level=logging.ERROR, error=error)
+        raise
+    event('api.started')
+    notifications = asyncio.create_task(run_notifications())
+    try:
+        yield
+    finally:
+        notifications.cancel()
+        with suppress(asyncio.CancelledError):
+            await notifications
+        await engine.dispose()
 
 
 app = FastAPI(
     title="Education Reviews Platform",
     version="1.0.0",
     lifespan=lifespan,
-    debug=settings.DEBUG,
+    # Never send application tracebacks to a client, even with verbose local logs.
+    debug=False,
 )
 
 app.add_middleware(TusMiddleware)
@@ -55,11 +60,20 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
     expose_headers=[
-        "Accept-Ranges", "Content-Range", "Content-Length", "Content-Disposition", "Location",
+        "X-Request-ID", "Accept-Ranges", "Content-Range", "Content-Length", "Content-Disposition", "Location",
         "Tus-Resumable", "Tus-Version", "Tus-Extension", "Tus-Max-Size", "Tus-Checksum-Algorithm",
         "Upload-Offset", "Upload-Length", "Upload-Metadata", "Upload-Expires",
     ],
 )
+
+
+app.add_middleware(RequestLogging)
+
+
+@app.exception_handler(Exception)
+async def internal_error(request, error):
+    return JSONResponse(status_code=500, content={'detail': 'Internal server error'},
+                        headers={'X-Request-ID': request.state.request_id})
 
 
 for router in routes:
@@ -73,7 +87,7 @@ if __name__ == "__main__":
         host=settings.APP_HOST,
         port=settings.APP_PORT,
         reload=settings.APP_RELOAD,
-        log_level=settings.APP_LOG_LEVEL.lower(),
+        log_level="warning",
     )
 
 
