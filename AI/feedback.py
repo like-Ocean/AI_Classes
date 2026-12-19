@@ -134,6 +134,13 @@ def _create_fallback_feedback(analysis: Dict[str, Any]) -> str:
     total_questions = analysis["total_questions"]
     material_title = analysis["material_title"]
 
+    if passed and score == 100 and correct_count == total_questions and total_questions > 0:
+        return (
+            f"Тест пройден. Все ответы верны!\n\n"
+            f"Результат: 100% ({correct_count} из {total_questions} правильных ответов)\n\n"
+            "Можно переходить к следующей теме. Персонализированный анализ временно недоступен."
+        )
+
     if passed:
         status = "Тест пройден"
         recommendation = (

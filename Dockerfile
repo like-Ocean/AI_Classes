@@ -7,24 +7,19 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 	PIP_NO_CACHE_DIR=1 \
 	PIP_DISABLE_PIP_VERSION_CHECK=1
 
-COPY requirements.txt .
-
-RUN pip install --upgrade pip && \
-	pip install --index-url https://download.pytorch.org/whl/cpu \
-	--extra-index-url https://pypi.org/simple \
-	-r requirements.txt
-
-# Native office parser runs only in the worker image, under a separate UID.
-FROM base AS media-worker
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libreoffice-impress fonts-dejavu-core fonts-liberation util-linux passwd && \
-    rm -rf /var/lib/apt/lists/* && \
-    useradd --uid 10001 --no-create-home converter && \
-    mkdir -p /root/uploads /root/processed /work && chmod 700 /root && \
-    chmod 711 /work && ln -s /root/uploads /app/uploads && ln -s /root/processed /app/processed
-COPY . .
-CMD ["python", "-m", "worker"]
+COPY requirements-common.txt ./
 
 FROM base AS api
-COPY . .
+COPY requirements-api.txt ./
+RUN pip install -r requirements-api.txt
+COPY core ./core
+COPY contracts ./contracts
+COPY models ./models
+COPY helpers ./helpers
+COPY routers ./routers
+COPY schemas ./schemas
+COPY service ./service
+COPY AI ./AI
+COPY alembic ./alembic
+COPY alembic.ini main.py ./
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

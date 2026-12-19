@@ -1,3 +1,5 @@
+from pathlib import Path
+from helpers.documents.document_helper import EXTENSIONS
 from pydantic import BaseModel, computed_field
 from datetime import datetime
 from typing import List
@@ -13,6 +15,13 @@ class FileResponse(ORMModel):
     file_size: int
     mime_type: str
     uploaded_at: datetime
+
+    @computed_field
+    @property
+    def document_status_url(self) -> str | None:
+        if Path(self.original_filename).suffix.lower() in EXTENSIONS:
+            return f"/api/files/{self.id}/document"
+        return None
 
     @computed_field
     @property

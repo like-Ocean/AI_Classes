@@ -2,6 +2,7 @@ import os
 from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI
 from helpers.tenants.context import bind_tenant
+from helpers.tests.history_helper import HISTORY_CONFLICT
 from helpers.course_versions import visibility_helper
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
@@ -83,6 +84,8 @@ async def release_integrity_error(request, error):
     name = getattr(diagnostic, "constraint_name", None)
     if name is None:
         name = getattr(getattr(original, "__cause__", None), "constraint_name", None)
+    if name in ("test_attempts_test_id_fkey", "question_attempts_question_id_fkey") and request.method == "DELETE":
+        return JSONResponse(status_code=409, content={"detail": HISTORY_CONFLICT})
     if name in ("course_draft_required", "course_version_immutable"):
         return JSONResponse(status_code=409, content={"detail": "Edit the course draft and request publication"})
     raise error

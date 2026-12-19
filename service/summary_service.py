@@ -1,4 +1,3 @@
-from helpers.tenants.context import require_summary
 import asyncio
 from uuid import uuid4
 from fastapi import HTTPException
@@ -6,12 +5,15 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from AI.ai_service import AIService, AIServiceError
+from contracts.media_jobs import SummaryPayload
 from core.config import settings
-from helpers.jobs.job_helper import TaskError, job_response
+from helpers.jobs.job_helper import TaskError
+from helpers.jobs.response_helper import job_response
 from helpers.summaries.source_helper import read_source
 from helpers.summaries.storage_helper import read_summary
 from helpers.summaries.summary_helper import provider_model, split_transcription, summary_available, summary_key, summary_profile, summary_result
 from helpers.transcriptions.transcription_helper import transcription_profile
+from helpers.tenants.context import require_summary
 from models import File, Job, LectureSummaryArtifact, TranscriptionArtifact
 from service.file_access_service import get_downloadable_file, require_file_attachment_access
 
@@ -65,9 +67,9 @@ async def enqueue_summary(file_id, user, db):
     if job is None:
         _require_ai()
         statement = insert(Job).values(
-            id=uuid4(), type='lecture.summary', idempotency_key=_key(transcription), file_id=file.id, created_by=user.id,
-            payload={'file_id': file.id, 'transcription_id': str(transcription.id),
-                     'transcription_sha256': transcription.sha256, 'profile': summary_profile(settings)},
+            id=uuid4(), idempotency_key=_key(transcription), file_id=file.id, created_by=user.id,
+            **SummaryPayload(file_id=file.id, transcription_id=str(transcription.id),
+                     transcription_sha256=transcription.sha256, profile=summary_profile(settings)).job_fields(),
             max_attempts=settings.WORKER_MAX_ATTEMPTS,
         ).on_conflict_do_nothing(index_elements=[Job.idempotency_key]).returning(Job)
         job = await db.scalar(statement)

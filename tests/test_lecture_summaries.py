@@ -5,17 +5,21 @@ from uuid import UUID
 
 import pytest
 from sqlalchemy import func, select, update
-from AI.ai_service import AIService, AIServiceError
-from AI.summary_schemas import SummarySection
+from contracts.summary_schemas import SummarySection
 from core.config import settings
-from helpers.summaries.storage_helper import cache_name
-from helpers.summaries.summary_helper import SummaryPayload, split_transcription, summary_path
+from contracts.media_jobs import SummaryPayload
+from helpers.summaries.summary_helper import split_transcription, summary_path
 from helpers.transcriptions.transcription_helper import TranscriptionDocument, transcript_path
 from models import Job, LectureSummaryArtifact, Material, TranscriptionArtifact
 from tests.test_transcriptions import audio as audio, fake_recognizer as fake_recognizer, material_transcript
-from worker.handlers.lecture_summary import summarize_lecture
-from worker.queue import PostgresQueue
-from worker.runtime import Worker
+from tests.worker_support import requires_worker, worker_root
+
+if worker_root:
+    from worker.helpers.summaries.storage_helper import cache_name
+    from worker.AI.ai_service import AIService, AIServiceError
+    from worker.handlers.lecture_summary import summarize_lecture
+    from worker.queue import PostgresQueue
+    from worker.runtime import Worker
 
 
 @pytest.fixture(autouse=True)
@@ -78,6 +82,7 @@ async def make_due(factory, task_id):
         await db.commit()
 
 
+@requires_worker
 async def test_explicit_summary_permissions_cache_and_manual_text_are_preserved(
     ready_audio, fake_summary_ai, client, session_factory, create_user, enroll_student
 ):
@@ -118,6 +123,7 @@ async def test_explicit_summary_permissions_cache_and_manual_text_are_preserved(
     assert (await client.get(url + '/result', headers=student.headers)).status_code == 403
 
 
+@requires_worker
 async def test_map_reduce_has_server_generated_chapter_timestamps(ready_audio, fake_summary_ai, client, session_factory):
     teacher, _, file_id, _ = ready_audio
     document = await rewrite_transcription(session_factory)
@@ -133,6 +139,7 @@ async def test_map_reduce_has_server_generated_chapter_timestamps(ready_audio, f
     assert fake_summary_ai[-1][1]['combine'] is True
 
 
+@requires_worker
 async def test_retry_resumes_completed_parts_and_counts_failed_requests(
     ready_audio, client, session_factory, monkeypatch
 ):
@@ -161,6 +168,7 @@ async def test_retry_resumes_completed_parts_and_counts_failed_requests(
     assert sum(isinstance(data, dict) and data.get('start') == 0 for data, _ in calls) == 1
 
 
+@requires_worker
 async def test_budget_survives_manual_retry(ready_audio, client, session_factory, fake_summary_ai, monkeypatch):
     teacher, _, file_id, _ = ready_audio
     await rewrite_transcription(session_factory, count=2)
@@ -176,6 +184,7 @@ async def test_budget_survives_manual_retry(ready_audio, client, session_factory
     assert len(fake_summary_ai) == 1
 
 
+@requires_worker
 async def test_stale_attempt_cannot_publish_but_new_attempt_reuses_final_cache(
     ready_audio, client, session_factory, fake_summary_ai
 ):
@@ -199,6 +208,7 @@ async def test_stale_attempt_cannot_publish_but_new_attempt_reuses_final_cache(
 
 
 @pytest.mark.parametrize('damage', ['missing', 'corrupt'])
+@requires_worker
 async def test_final_cache_can_be_rebuilt_from_checkpoints_without_new_ai_calls(
     damage, ready_audio, client, session_factory, fake_summary_ai
 ):
@@ -224,6 +234,7 @@ async def test_final_cache_can_be_rebuilt_from_checkpoints_without_new_ai_calls(
     assert len(fake_summary_ai) == 1
 
 
+@requires_worker
 async def test_changed_transcription_fences_summary_publication(ready_audio, client, session_factory, fake_summary_ai):
     teacher, _, file_id, _ = ready_audio
     await enqueue(client, teacher, file_id)
@@ -237,13 +248,16 @@ async def test_changed_transcription_fences_summary_publication(ready_audio, cli
     assert (await client.get(f'/api/files/{file_id}/summary/result', headers=teacher.headers)).status_code == 404
 
 
-async def test_missing_transcription_is_not_automatically_started(audio, client, fake_summary_ai):
+async def test_pending_transcription_does_not_enqueue_summary(audio, client, session_factory):
     teacher, _, file_id, _ = audio
     reply = await client.post(f'/api/files/{file_id}/summary', headers=teacher.headers)
-    assert reply.status_code == 409 and fake_summary_ai == []
+    assert reply.status_code == 409
+    async with session_factory() as db:
+        assert await db.scalar(select(Job.id).where(Job.file_id == file_id, Job.type == 'lecture.summary')) is None
 
 
 @pytest.mark.parametrize('case', ['empty', 'source_limit', 'chunk_limit', 'credentials'])
+@requires_worker
 async def test_invalid_summary_requests_do_not_enqueue_or_call_ai(
     case, ready_audio, client, session_factory, monkeypatch, fake_summary_ai
 ):
@@ -264,6 +278,7 @@ async def test_invalid_summary_requests_do_not_enqueue_or_call_ai(
         assert await db.scalar(select(func.count()).select_from(Job).where(Job.type == 'lecture.summary')) == 0
 
 
+@requires_worker
 async def test_damaged_checkpoint_does_not_reset_budget(ready_audio, client, session_factory, fake_summary_ai):
     teacher, _, file_id, _ = ready_audio
     await enqueue(client, teacher, file_id)
@@ -288,6 +303,7 @@ async def test_chunking_preserves_words_and_handles_oversized_segments():
     assert all(chunk.start == 0 and chunk.end == 10 for chunk in chunks)
 
 
+@requires_worker
 async def test_hierarchical_reduce_bounds_every_request(ready_audio, client, session_factory, monkeypatch):
     teacher, _, file_id, _ = ready_audio
     await rewrite_transcription(session_factory, count=12)
@@ -312,6 +328,7 @@ async def test_hierarchical_reduce_bounds_every_request(ready_audio, client, ses
     assert len(response.json()['chapters']) == 12
 
 
+@requires_worker
 async def test_cancelled_generation_preserves_completed_parts_and_reservation(
     ready_audio, client, session_factory, monkeypatch
 ):
@@ -344,6 +361,7 @@ async def test_cancelled_generation_preserves_completed_parts_and_reservation(
     assert sum(isinstance(data, dict) and data.get('start') == 0 for data, _ in calls) == 1
 
 
+@requires_worker
 async def test_overall_summary_timeout_is_retryable(ready_audio, client, session_factory, monkeypatch):
     teacher, _, file_id, _ = ready_audio
 
@@ -359,6 +377,7 @@ async def test_overall_summary_timeout_is_retryable(ready_audio, client, session
     assert status['status'] == 'pending' and status['error_code'] == 'timeout'
 
 
+@requires_worker
 async def test_source_removed_before_work_does_not_call_ai(ready_audio, client, session_factory, fake_summary_ai):
     from sqlalchemy import delete
     teacher, _, file_id, _ = ready_audio
@@ -374,6 +393,7 @@ async def test_source_removed_before_work_does_not_call_ai(ready_audio, client, 
     assert fake_summary_ai == []
 
 
+@requires_worker
 async def test_cached_summary_remains_readable_when_key_is_removed(
     ready_audio, client, session_factory, fake_summary_ai, monkeypatch
 ):
@@ -388,6 +408,7 @@ async def test_cached_summary_remains_readable_when_key_is_removed(
     assert len(fake_summary_ai) == 1
 
 
+@requires_worker
 async def test_plan_downgrade_keeps_existing_summary(ready_audio, fake_summary_ai, client, session_factory, create_user):
     teacher, _, file_id, _ = ready_audio
     await enqueue(client, teacher, file_id)

@@ -22,7 +22,7 @@ class TestAttempt(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
-    test_id: Mapped[int] = mapped_column(ForeignKey("tests.id", ondelete="CASCADE"), nullable=False, index=True)
+    test_id: Mapped[int] = mapped_column(ForeignKey("tests.id", ondelete="RESTRICT"), nullable=False, index=True)
     score: Mapped[Optional[int]] = mapped_column(Integer)
     passed: Mapped[Optional[bool]] = mapped_column(Boolean)
     attempt_number: Mapped[int] = mapped_column(Integer, nullable=False, default=1)

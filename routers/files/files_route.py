@@ -1,7 +1,7 @@
 import os
 
 from fastapi import APIRouter, Depends, HTTPException, status, Response
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.database import get_db
@@ -10,7 +10,7 @@ from models import User
 from core.config import settings
 from helpers.storage.quota_helper import quota_usage
 from schemas.files.storage import StorageQuotaResponse
-from service import file_access_service, presentation_service
+from service import document_service, file_access_service, presentation_service
 from schemas.jobs.jobs import JobResponse
 from schemas.files.presentations import PresentationStatusResponse
 
@@ -75,3 +75,31 @@ async def get_presentation_pdf(
         content_disposition_type="inline",
         headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
     )
+
+
+@files_router.post(
+    '/{file_id}/document', response_model=JobResponse, status_code=202,
+    summary='Request document text extraction'
+)
+async def extract_document(
+    file_id: int, teacher: User = Depends(get_current_teacher),
+    db: AsyncSession = Depends(get_db)
+):
+    return await document_service.enqueue_document(file_id, teacher, db)
+
+
+@files_router.get('/{file_id}/document', response_model=JobResponse, summary='Get document extraction status')
+async def document_status(
+    file_id: int, teacher: User = Depends(get_current_teacher),
+    db: AsyncSession = Depends(get_db)
+):
+    return await document_service.get_document(file_id, teacher, db)
+
+
+@files_router.get('/{file_id}/document/result', response_class=PlainTextResponse, summary='Read extracted text')
+async def document_result(
+    file_id: int, teacher: User = Depends(get_current_teacher),
+    db: AsyncSession = Depends(get_db)
+):
+    body = await document_service.get_document(file_id, teacher, db, result=True)
+    return PlainTextResponse(body, headers={'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff'})

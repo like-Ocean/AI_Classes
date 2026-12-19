@@ -18,6 +18,10 @@
 
 ## Запуск
 
+При запуске API через корневой Compose оба компонента стартуют автоматически. Внутренний адрес relay — http://runner-relay:18102.
+
+### Отдельный запуск для API вне Docker
+
 На macOS arm64 нужен работающий Docker Engine с Linux-контейнерами и Compose v2. Выполните из корня backend:
 
 ```sh
@@ -26,7 +30,7 @@ docker compose -f runner/compose.yaml ps runner runner-relay
 curl -fsS http://127.0.0.1:18102/runtimes
 ```
 
-Compose использует проект `lotos-code-homework`. Из backend в стандартной сети проекта адрес relay — `http://runner:18102`. На хосте он доступен по `http://127.0.0.1:18102`. Для FastAPI задайте `CODE_RUNNER_URL` с адресом relay и перезапустите API. Без этой переменной каталог и проверки кода возвращают HTTP 503. Аутентификацию конечного пользователя выполняет FastAPI. Сборка скачивает закреплённый по digest образ Node и зависимости по npm lockfile. Для остановки обоих компонентов выполните `docker compose -f runner/compose.yaml stop runner-relay runner`.
+Compose использует проект `lotos-code-homework`. Из backend в стандартной сети проекта адрес relay — `http://runner:18102`. На хосте он доступен по `http://127.0.0.1:18102`. Для FastAPI на хосте задайте `CODE_RUNNER_URL` с адресом relay и перезапустите API. Без этой переменной каталог и проверки кода возвращают HTTP 503. Аутентификацию конечного пользователя выполняет FastAPI. Сборка скачивает закреплённый по digest образ Node и зависимости по npm lockfile. Для остановки обоих компонентов выполните `docker compose -f runner/compose.yaml stop runner-relay runner`.
 
 ## Выбор доступных профилей
 

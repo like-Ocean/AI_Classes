@@ -49,7 +49,7 @@ class Test(Base):
     attempts: Mapped[List["TestAttempt"]] = relationship(
         "TestAttempt",
         back_populates="test",
-        cascade="all, delete-orphan"
+        passive_deletes="all"
     )
     comments: Mapped[List["Comment"]] = relationship(
         "Comment",

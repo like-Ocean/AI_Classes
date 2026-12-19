@@ -1,8 +1,14 @@
+from pathlib import Path
+from helpers.documents.document_helper import EXTENSIONS
+from service.document_service import enqueue_document
 from helpers.subscriptions.entitlement_helper import require_feature
 import json
 from fastapi import HTTPException
 from sqlalchemy import delete, func, select, text, update
-from models import Course, CourseDraft, CourseVersion, CourseDraftFile, CourseVersionFile, CourseProgress, LessonProgress, Material, Module, User
+from models import (
+    File, Course, CourseDraft, CourseVersion, 
+    CourseDraftFile, CourseVersionFile, CourseProgress, LessonProgress, Material, Module, User
+)
 from schemas.course_versions.versions import CourseSnapshot
 from helpers.course_versions.apply_helper import apply_content, lock_content, validate_snapshot
 from helpers.course_versions.snapshot_helper import snapshot
@@ -74,6 +80,13 @@ async def save(course_id, data, user, db):
         raise HTTPException(413, 'Course snapshot exceeds 4 MiB')
     await theme_entitlement(course, data.content, db)
     files = await validate_snapshot(course, data.content, user, db)
+    attachments = {fid for module in data.content.modules for material in module.materials
+                   for fid in material.file_ids}
+    if attachments:
+        previous = set(await db.scalars(select(CourseDraftFile.file_id).where(CourseDraftFile.course_id == course.id)))
+        for file in await db.scalars(select(File).where(File.id.in_(attachments - previous)).order_by(File.id)):
+            if Path(file.original_filename).suffix.lower() in EXTENSIONS:
+                await enqueue_document(file.id, user, db, commit=False)
     draft.content, draft.updated_by = data.content.model_dump(mode='json'), user.id
     draft.revision += 1
     await pin_files(db, CourseDraftFile, 'course_id', course.id, files, course.tenant_id)

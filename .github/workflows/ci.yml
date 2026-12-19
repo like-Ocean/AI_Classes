@@ -49,7 +49,7 @@ jobs:
           cache: pip
           cache-dependency-path: |
             requirements.txt
-            requirements-dev.txt
+            requirements-*.txt
 
       - name: Install dependencies
         run: |

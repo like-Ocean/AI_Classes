@@ -9,6 +9,7 @@ from schemas.tests.tests import (
     QuestionCreateRequest, QuestionUpdateRequest,
     AnswerOptionCreate, AnswerOptionUpdate
 )
+from helpers.tests.history_helper import require_no_attempts
 from service.course_service import check_course_access
 
 
@@ -175,6 +176,7 @@ async def delete_test(
             detail="Test not found"
         )
 
+    await require_no_attempts(db, Test.id == test_id)
     await db.delete(test)
     await db.commit()
 
@@ -371,6 +373,7 @@ async def delete_question(
             detail="Question not found"
         )
 
+    await require_no_attempts(db, Test.id == test_id)
     await db.delete(question)
     await db.commit()
 
@@ -517,5 +520,6 @@ async def delete_answer_option(
             detail="Answer option not found"
         )
 
+    await require_no_attempts(db, Test.id == test_id)
     await db.delete(option)
     await db.commit()

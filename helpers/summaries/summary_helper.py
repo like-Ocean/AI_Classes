@@ -4,7 +4,7 @@ from pathlib import Path
 from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 
-from AI.summary_schemas import SummarySection
+from contracts.summary_schemas import SummarySection
 from helpers.jobs.job_helper import TaskError
 from helpers.transcriptions.transcription_helper import transcription_profile
 
@@ -15,24 +15,18 @@ def provider_model(config):
 
 def summary_profile(config):
     endpoint = config.OPENROUTER_BASE_URL if config.AI_PROVIDER == 'openrouter' else config.TIMEWEB_FULL_BASE_URL
-    parameters = {'version': config.SUMMARY_VERSION, 'provider': config.AI_PROVIDER,
-                  'model': provider_model(config), 'endpoint': endpoint.rstrip('/'),
-                  'language': config.SUMMARY_LANGUAGE, 'chunk_chars': config.SUMMARY_CHUNK_CHARS,
-                  'reduce_chars': config.SUMMARY_REDUCE_CHARS, 'max_tokens': config.SUMMARY_RESPONSE_MAX_TOKENS,
-                  'temperature': 0.2, 'transcription_profile': transcription_profile(config)}
+    parameters = {
+        'version': config.SUMMARY_VERSION, 'provider': config.AI_PROVIDER,
+        'model': provider_model(config), 'endpoint': endpoint.rstrip('/'),
+        'language': config.SUMMARY_LANGUAGE, 'chunk_chars': config.SUMMARY_CHUNK_CHARS,
+        'reduce_chars': config.SUMMARY_REDUCE_CHARS, 'max_tokens': config.SUMMARY_RESPONSE_MAX_TOKENS,
+        'temperature': 0.2, 'transcription_profile': transcription_profile(config)
+    }
     return hashlib.sha256(json.dumps(parameters, sort_keys=True).encode()).hexdigest()
 
 
 def summary_key(transcription_id, transcription_sha256, profile):
     return f'lecture.summary:{transcription_id}:{transcription_sha256}:{profile}'
-
-
-class SummaryPayload(BaseModel):
-    model_config = ConfigDict(extra='forbid')
-    file_id: StrictInt = Field(gt=0)
-    transcription_id: UUID
-    transcription_sha256: str = Field(pattern=r'^[a-f0-9]{64}$')
-    profile: str = Field(pattern=r'^[a-f0-9]{64}$')
 
 
 class SummaryChunk(BaseModel):
@@ -146,8 +140,10 @@ def summary_available(artifact, root):
 
 
 def summary_result(artifact):
-    return {'artifact_id': str(artifact.id), 'file_id': artifact.source_file_id,
-            'transcription_id': str(artifact.transcription_id), 'profile': artifact.profile,
-            'chapter_count': artifact.chapter_count, 'request_count': artifact.request_count,
-            'provider': artifact.provider, 'model': artifact.model,
-            'result_url': f'/api/files/{artifact.source_file_id}/summary/result'}
+    return {
+        'artifact_id': str(artifact.id), 'file_id': artifact.source_file_id,
+        'transcription_id': str(artifact.transcription_id), 'profile': artifact.profile,
+        'chapter_count': artifact.chapter_count, 'request_count': artifact.request_count,
+        'provider': artifact.provider, 'model': artifact.model,
+        'result_url': f'/api/files/{artifact.source_file_id}/summary/result'
+    }

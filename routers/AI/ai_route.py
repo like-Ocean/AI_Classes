@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from core.database import get_db
 from core.dependencies import get_current_teacher
 from models import User
-from AI import generate_test_with_ai
+from AI.test_generation import generate_test_with_ai
 from schemas.tests.tests import TestWithQuestionsResponse
 from schemas.tests.AI import GenerateTestRequest
 

@@ -21,6 +21,19 @@ services:
     networks:
       - internal
 
+  runner:
+    extends:
+      file: runner/compose.yaml
+      service: runner
+
+  runner-relay:
+    extends:
+      file: runner/compose.yaml
+      service: runner-relay
+    ports: !override []
+    networks: !override
+      - internal
+
   app:
     build: .
     image: ai_classes_api:local
@@ -28,6 +41,8 @@ services:
     restart: always
     env_file: .env
     depends_on:
+      runner-relay:
+        condition: service_started
       db:
         condition: service_healthy
       migrate:
@@ -39,6 +54,7 @@ services:
     environment:
       DB_HOST: db
       APP_HOST: "0.0.0.0"
+      CODE_RUNNER_URL: ${CODE_RUNNER_URL:-http://runner-relay:18102}
     command: uvicorn main:app --host 0.0.0.0 --port 8000
     networks:
       - internal
@@ -60,56 +76,6 @@ services:
     networks:
       - internal
 
-  worker:
-    build:
-      context: .
-      target: media-worker
-    image: ai_classes_worker:local
-    init: true
-    container_name: ai_classes_worker
-    restart: unless-stopped
-    env_file: .env
-    environment:
-      DB_HOST: db
-      UPLOAD_DIR: /app/uploads
-      UPLOAD_STAGING_DIR: /root/upload_staging
-      PROCESSED_DIR: /app/processed
-      PRESENTATION_WORK_DIR: /work
-      TRANSCRIPTION_MODEL_DIR: /models
-      TRANSCRIPTION_WORK_DIR: /work
-      TRANSCRIPTION_SANDBOX_UID: "10001"
-      PRESENTATION_SANDBOX_UID: "10001"
-      LIBREOFFICE_BIN: /usr/bin/libreoffice
-    depends_on:
-      db:
-        condition: service_healthy
-      migrate:
-        condition: service_completed_successfully
-    volumes:
-      - ./uploads:/root/uploads
-      - ./upload_staging:/root/upload_staging
-      - ./processed:/root/processed
-      - ./worker_models:/models
-    read_only: true
-    security_opt:
-      - no-new-privileges:true
-    tmpfs:
-      - /tmp:size=64m
-      - /work:size=512m,mode=0711
-    cpus: "1.0"
-    mem_limit: 1g
-    pids_limit: 128
-    stop_grace_period: 30s
-    command: python -m worker
-    healthcheck:
-      test: ["CMD", "python", "-m", "worker.health"]
-      interval: 10s
-      timeout: 10s
-      retries: 3
-      start_period: 20s
-    networks:
-      - internal
-
 networks:
   internal:
     driver: bridge
@@ -118,3 +84,4 @@ networks:
 
 volumes:
   postgres_data:
+  runner_socket:

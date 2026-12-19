@@ -1,16 +1,20 @@
+from pathlib import Path
+from helpers.documents.document_helper import EXTENSIONS
+from service.document_service import enqueue_document
 from typing import List
 from fastapi import HTTPException
 from sqlalchemy import select, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
-from models import User, Module, Material, MaterialFile
+from models import User, Module, Material, MaterialFile, Test
+from helpers.tests.history_helper import require_no_attempts
 from schemas.courses.course import MaterialCreateRequest, MaterialUpdateRequest
 from service.course_service import check_course_access
 from service.homework_service import create_homework_assignment
 from schemas.homework.homework import HomeworkCreateRequest
 from helpers.files.files_helper import (
     get_files, get_material, load_material_files_with_relations,
-    process_files, update_material_content
+    process_files
 )
 
 
@@ -151,6 +155,7 @@ async def delete_material(
             detail="Material not found in this module"
         )
 
+    await require_no_attempts(db, Test.material_id == material_id)
     await db.delete(material)
     await db.commit()
 
@@ -168,13 +173,7 @@ async def attach_files_to_material(
     from service.file_access_service import require_file_attachment_access
     for file in files:
         await require_file_attachment_access(file, user, db)
-    material_files, extracted_texts, transcriptions = await process_files(
-        db, material_id, files
-    )
-    if extracted_texts or transcriptions:
-        await update_material_content(
-            material, extracted_texts, transcriptions
-        )
+    material_files = await process_files(db, material_id, files)
     from service.transcription_service import enqueue_transcription, apply_cached_transcription
     from helpers.transcriptions.transcription_helper import is_media
     from service.presentation_service import enqueue_conversion
@@ -185,6 +184,8 @@ async def attach_files_to_material(
         elif is_media(file.original_filename):
             await enqueue_transcription(file.id, user, db, commit=False)
             await apply_cached_transcription(material, file, db)
+        elif Path(file.original_filename).suffix.lower() in EXTENSIONS:
+            await enqueue_document(file.id, user, db, material_id=material_id, commit=False)
     await db.commit()
     await db.refresh(material)
 

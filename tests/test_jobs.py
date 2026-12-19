@@ -1,3 +1,4 @@
+from pathlib import Path
 import asyncio
 import hashlib
 import os
@@ -12,8 +13,11 @@ from sqlalchemy import func, select, update
 from core.config import settings
 from helpers.jobs.job_helper import TaskError
 from models import File, Job, JobAttempt, WorkerHeartbeat
-from worker.queue import PostgresQueue
-from worker.runtime import Worker
+from tests.worker_support import requires_worker, worker_root
+
+if worker_root:
+    from worker.queue import PostgresQueue
+    from worker.runtime import Worker
 
 
 @pytest.fixture
@@ -80,6 +84,7 @@ async def test_task_permissions_and_metrics(queued, client, create_user):
     assert metrics.json()['successful_attempt_p95_ms_24h'] is None
 
 
+@requires_worker
 async def test_inspection_completes_and_results_survive_new_queue_instance(
     queued, queue_factory, session_factory, client, create_user
 ):
@@ -104,6 +109,7 @@ async def test_inspection_completes_and_results_survive_new_queue_instance(
         assert attempt.status == 'done' and attempt.duration_ms >= 0
 
 
+@requires_worker
 async def test_global_concurrency_and_no_double_claim(queued, queue_factory, session_factory):
     _, file, task_id = queued
     async with session_factory() as db:
@@ -118,6 +124,7 @@ async def test_global_concurrency_and_no_double_claim(queued, queue_factory, ses
     assert await queues[1].claim(('file.inspect',)) is not None
 
 
+@requires_worker
 async def test_expired_lease_is_recovered_and_stale_results_rejected(queued, queue_factory, session_factory):
     _, _, task_id = queued
     old = queue_factory(worker_id='old')
@@ -141,6 +148,7 @@ async def test_expired_lease_is_recovered_and_stale_results_rejected(queued, que
         assert attempts[0].error_code == 'worker_lost'
 
 
+@requires_worker
 async def test_heartbeat_extends_lease(queued, queue_factory, session_factory):
     _, _, task_id = queued
     queue = queue_factory()
@@ -150,6 +158,7 @@ async def test_heartbeat_extends_lease(queued, queue_factory, session_factory):
     assert (await state(session_factory, task_id)).lease_expires_at > before
 
 
+@requires_worker
 async def test_retry_backoff_attempt_limit_and_manual_retry(queued, queue_factory, session_factory, client):
     owner, _, task_id = queued
     queue = queue_factory()
@@ -172,6 +181,7 @@ async def test_retry_backoff_attempt_limit_and_manual_retry(queued, queue_factor
 
 
 @pytest.mark.parametrize('mode,code', [('missing', 'file_missing'), ('contents', 'file_integrity'), ('outside', 'invalid_file_path')])
+@requires_worker
 async def test_file_failures_are_permanent(mode, code, queued, queue_factory, session_factory, tmp_path):
     _, file, task_id = queued
     from pathlib import Path
@@ -192,10 +202,12 @@ async def test_file_failures_are_permanent(mode, code, queued, queue_factory, se
     assert file.file_path not in record.error
 
 
+@requires_worker
 async def test_unknown_handler_is_not_claimed(queued, queue_factory):
     assert await queue_factory().claim(('not-registered',)) is None
 
 
+@requires_worker
 async def test_timeout_and_generic_error_are_sanitized(queued, queue_factory, session_factory):
     _, _, task_id = queued
     async def slow(*args):
@@ -220,6 +232,7 @@ async def wait_until(predicate, timeout=10):
             await asyncio.sleep(0.05)
 
 
+@requires_worker
 async def test_graceful_shutdown_releases_inflight_job(queued, queue_factory, session_factory):
     _, _, task_id = queued
     started = asyncio.Event()
@@ -244,10 +257,17 @@ async def test_graceful_shutdown_releases_inflight_job(queued, queue_factory, se
             await asyncio.gather(running, return_exceptions=True)
 
 
+@requires_worker
 async def test_hard_kill_and_restart_recover_task(queued, session_factory, upload_dir):
     _, _, task_id = queued
     env = dict(os.environ, WORKER_ID='crashed-worker', WORKER_LEASE_SECONDS='15', WORKER_POLL_SECONDS='0.1',
                WORKER_RETRY_BASE_SECONDS='1', UPLOAD_DIR=str(upload_dir))
+    # Run against the fixture's database and import packages from the worker checkout.
+    database = session_factory.kw['bind'].url
+    env.update(DB_NAME=database.database, DB_USER=database.username, DB_PASSWORD=database.password or '',
+               DB_HOST=database.host or '127.0.0.1', DB_PORT=str(database.port or 5432),
+               STORAGE_CLEANUP_ENABLED='false')
+    worker_dir = Path(worker_root).resolve()
     script = '''
 import asyncio, signal
 from core.config import settings
@@ -268,7 +288,7 @@ asyncio.run(main())
 '''
     first = second = None
     try:
-        first = await asyncio.create_subprocess_exec(sys.executable, '-c', script, env=env,
+        first = await asyncio.create_subprocess_exec(sys.executable, '-c', script, env=env, cwd=worker_dir,
                                                     stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
         async def processing():
             job = await state(session_factory, task_id)
@@ -279,7 +299,7 @@ asyncio.run(main())
         # Wait for the actual committed lease to expire; do not rewrite queue state.
         from core.time_utils import utcnow
         await asyncio.sleep(max(0, (job.lease_expires_at - utcnow()).total_seconds()) + 0.1)
-        second = await asyncio.create_subprocess_exec(sys.executable, '-m', 'worker',
+        second = await asyncio.create_subprocess_exec(sys.executable, '-m', 'worker', cwd=worker_dir,
             env={**env, 'WORKER_ID': 'restarted-worker'}, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
         async def completed():
             job = await state(session_factory, task_id)
@@ -302,6 +322,7 @@ asyncio.run(main())
                     await process.wait()
 
 
+@requires_worker
 async def test_runtime_discards_result_when_heartbeat_is_lost(queued, queue_factory, session_factory, monkeypatch):
     _, _, task_id = queued
     cancelled = asyncio.Event()
@@ -324,6 +345,7 @@ async def test_runtime_discards_result_when_heartbeat_is_lost(queued, queue_fact
     assert record.status == 'processing' and record.result is None
 
 
+@requires_worker
 async def test_deleted_file_fails_without_leaking_paths(queued, client, session_factory, queue_factory):
     owner, file, task_id = queued
     async with session_factory() as db:

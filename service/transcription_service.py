@@ -5,9 +5,10 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from uuid import uuid4
 
+from contracts.media_jobs import TranscriptionPayload
 from core.config import settings
-from helpers.jobs.job_helper import job_response
-from helpers.transcriptions.material_helper import apply_transcript
+from helpers.jobs.response_helper import job_response
+from contracts.media_results import apply_text
 from helpers.transcriptions.subtitle_helper import render_subtitles
 from helpers.transcriptions.storage_helper import read_document
 from helpers.transcriptions.transcription_helper import (
@@ -40,9 +41,9 @@ async def enqueue_transcription(file_id, user, db, *, commit=True):
     await require_file_attachment_access(file, user, db)
     _require_media(file)
     statement = insert(Job).values(
-        id=uuid4(), type='audio.transcribe', idempotency_key=_key(file), file_id=file.id, created_by=user.id,
-        payload={'file_id': file.id, 'expected_hash': file.file_hash, 'expected_size': file.file_size,
-                 'profile': transcription_profile(settings)}, max_attempts=settings.WORKER_MAX_ATTEMPTS,
+        id=uuid4(), idempotency_key=_key(file), file_id=file.id, created_by=user.id,
+        **TranscriptionPayload(file_id=file.id, expected_hash=file.file_hash, expected_size=file.file_size,
+                 profile=transcription_profile(settings)).job_fields(), max_attempts=settings.WORKER_MAX_ATTEMPTS,
     ).on_conflict_do_nothing(index_elements=[Job.idempotency_key]).returning(Job)
     job = await db.scalar(statement)
     if job is None:
@@ -109,7 +110,7 @@ async def apply_cached_transcription(material, file, db):
             document = await asyncio.to_thread(_read, artifact)
         except Exception:
             return
-        await apply_transcript(db, material, file.id, artifact, document)
+        await apply_text(db, file.id, [material.id], document.text, artifact.id)
 
 
 async def get_subtitles(file_id, subtitle_format, user, db):

@@ -18,10 +18,14 @@ from models import (CourseTheme, File, HomeworkAssignment, HomeworkSubmission, H
                     Job, MaterialFile, PresentationArtifact, UploadSession)
 from service.file_service import delete_file
 from tests.test_resumable_uploads import TUS, metadata, patch, start
-from worker.handlers.storage_cleanup import cleanup_storage
-from worker.queue import PostgresQueue
-from worker.runtime import Worker
-from worker.storage import enqueue_cleanup
+from tests.worker_support import requires_worker, worker_root
+
+if worker_root:
+    from worker.helpers.storage import upload_helper as cleanup_uploads
+    from worker.handlers.storage_cleanup import cleanup_storage
+    from worker.queue import PostgresQueue
+    from worker.runtime import Worker
+    from worker.storage import enqueue_cleanup
 
 
 def age(path):
@@ -109,6 +113,7 @@ async def test_existing_files_above_lowered_limit_are_retained(client, create_us
     assert (await multipart(client, owner)).json()['id'] == file['id']
 
 
+@requires_worker
 async def test_expired_half_upload_releases_quota_after_cleanup(client, create_user, session_factory):
     owner = await create_user('teacher')
     url = await start(client, owner)
@@ -128,6 +133,7 @@ async def test_expired_half_upload_releases_quota_after_cleanup(client, create_u
         assert session.status == 'expired' and session.cleaned_at is not None
 
 
+@requires_worker
 async def test_cleanup_skips_busy_session(client, create_user, session_factory):
     owner = await create_user('teacher')
     url = await start(client, owner)
@@ -140,22 +146,24 @@ async def test_cleanup_skips_busy_session(client, create_user, session_factory):
     assert (await cleanup_storage({}, session_factory, settings))['cleaned_sessions'] == 1
 
 
+@requires_worker
 async def test_cleanup_failure_preserves_reservation_then_retry_recovers(client, create_user, session_factory, monkeypatch):
     owner = await create_user('teacher')
     url = await start(client, owner)
     await expire(session_factory, url)
-    original = uploads.discard
+    original = cleanup_uploads.discard
     def broken(*args):
         raise OSError(errno.EIO, 'simulated disk failure')
-    monkeypatch.setattr(uploads, 'discard', broken)
+    monkeypatch.setattr(cleanup_uploads, 'discard', broken)
     result = await cleanup_storage({}, session_factory, settings)
     assert result['errors'] == 1
     assert (await quota(client, owner))['reserved_bytes'] == 8
-    monkeypatch.setattr(uploads, 'discard', original)
+    monkeypatch.setattr(cleanup_uploads, 'discard', original)
     assert (await cleanup_storage({}, session_factory, settings))['cleaned_sessions'] == 1
     assert (await quota(client, owner))['reserved_bytes'] == 0
 
 
+@requires_worker
 async def test_cancelled_upload_keeps_reservation_until_disk_removal(client, create_user, session_factory, monkeypatch):
     owner = await create_user('teacher')
     url = await start(client, owner)
@@ -182,6 +190,7 @@ async def test_failed_checksum_holds_quota_until_cancel(client, create_user, mon
     assert (await quota(client, owner))['reserved_bytes'] == 0
 
 
+@requires_worker
 async def test_orphan_cleanup_keeps_registered_active_recent_and_external_files(client, create_user, session_factory, tmp_path):
     owner = await create_user('teacher')
     file = (await multipart(client, owner)).json()
@@ -204,6 +213,7 @@ async def test_orphan_cleanup_keeps_registered_active_recent_and_external_files(
     assert (await quota(client, owner))['reserved_bytes'] == 8
 
 
+@requires_worker
 async def test_orphan_staging_is_cleaned_without_removing_lock_or_active_session(client, create_user, session_factory):
     owner = await create_user('teacher')
     url = await start(client, owner)
@@ -218,6 +228,7 @@ async def test_orphan_staging_is_cleaned_without_removing_lock_or_active_session
     assert (active_dir / 'data.part').exists()
 
 
+@requires_worker
 async def test_cleanup_does_not_race_uncommitted_source_write(session_factory):
     root = Path(settings.UPLOAD_DIR)
     orphan = root / 'pending.txt'; orphan.write_bytes(b'pending'); age(orphan)
@@ -228,6 +239,7 @@ async def test_cleanup_does_not_race_uncommitted_source_write(session_factory):
     assert not orphan.exists()
 
 
+@requires_worker
 async def test_processed_cleanup_preserves_artifacts_checkpoints_and_model_cache(client, create_user, session_factory):
     owner = await create_user('teacher')
     file = (await multipart(client, owner)).json()
@@ -256,6 +268,7 @@ async def test_processed_cleanup_preserves_artifacts_checkpoints_and_model_cache
     assert all(path.exists() for path in (pdf, cached, checkpoint, manifest, model))
 
 
+@requires_worker
 async def test_media_guard_survives_until_queue_finish(client, create_user, session_factory, monkeypatch):
     owner = await create_user('teacher')
     file = (await multipart(client, owner)).json()
@@ -281,6 +294,7 @@ async def test_media_guard_survives_until_queue_finish(client, create_user, sess
         assert (await db.get(Job, claimed.id)).status == 'done'
 
 
+@requires_worker
 async def test_cleanup_batch_limit(session_factory, monkeypatch):
     monkeypatch.setattr(settings, 'STORAGE_CLEANUP_BATCH_SIZE', 2)
     root = Path(settings.UPLOAD_DIR)
@@ -291,6 +305,7 @@ async def test_cleanup_batch_limit(session_factory, monkeypatch):
     assert not list(root.glob('orphan-*'))
 
 
+@requires_worker
 async def test_scheduling_is_shared_and_cleanup_runs_through_queue(session_factory):
     await asyncio.gather(*(enqueue_cleanup(session_factory, settings) for _ in range(5)))
     async with session_factory() as db:
@@ -306,6 +321,7 @@ async def test_scheduling_is_shared_and_cleanup_runs_through_queue(session_facto
         assert await db.scalar(select(func.count()).select_from(Job)) == 1
 
 
+@requires_worker
 async def test_scheduler_disabled(session_factory, monkeypatch):
     monkeypatch.setattr(settings, 'STORAGE_CLEANUP_ENABLED', False)
     await enqueue_cleanup(session_factory, settings)
@@ -349,6 +365,7 @@ async def test_explicit_delete_releases_used_space(client, create_user, session_
 
 
 @pytest.mark.parametrize('committed', [False, True])
+@requires_worker
 async def test_cleanup_recovers_after_uncertain_db_commit(committed, client, create_user, session_factory, monkeypatch):
     from sqlalchemy.exc import SQLAlchemyError
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -375,6 +392,7 @@ async def test_cleanup_recovers_after_uncertain_db_commit(committed, client, cre
     assert (await quota(client, owner))['reserved_bytes'] == 0
 
 
+@requires_worker
 async def test_worker_schedules_cleanup_without_api_requests(session_factory):
     queue = PostgresQueue(session_factory, 'scheduled-cleanup-worker', settings.model_copy(update={'WORKER_POLL_SECONDS': 0.1}))
     stop = asyncio.Event()
@@ -402,6 +420,7 @@ async def test_quota_rejects_multipart_when_disk_reserve_is_unavailable(client, 
 
 
 @pytest.mark.parametrize('configuration', ['application', 'overlap', 'same'])
+@requires_worker
 async def test_cleanup_rejects_unsafe_storage_roots(configuration, session_factory):
     from helpers.jobs.job_helper import TaskError
     changes = ({'UPLOAD_DIR': '.'} if configuration == 'application' else
@@ -412,6 +431,7 @@ async def test_cleanup_rejects_unsafe_storage_roots(configuration, session_facto
     assert error.value.code == 'storage_configuration' and error.value.permanent
 
 
+@requires_worker
 async def test_disabled_cleanup_keeps_existing_orphans(session_factory, monkeypatch):
     monkeypatch.setattr(settings, 'STORAGE_CLEANUP_ENABLED', False)
     path = Path(settings.UPLOAD_DIR) / 'orphan.txt'; path.write_bytes(b'data'); age(path)
@@ -419,6 +439,7 @@ async def test_disabled_cleanup_keeps_existing_orphans(session_factory, monkeypa
     assert path.read_bytes() == b'data'
 
 
+@requires_worker
 async def test_staging_orphan_batches_continue_without_new_grace_period(session_factory, monkeypatch):
     monkeypatch.setattr(settings, 'STORAGE_CLEANUP_BATCH_SIZE', 2)
     directory = uploads.session_directory(uuid4(), settings)
@@ -430,6 +451,7 @@ async def test_staging_orphan_batches_continue_without_new_grace_period(session_
     assert list(directory.iterdir()) == [directory / 'lock']
 
 
+@requires_worker
 async def test_failed_directory_sync_does_not_release_reservation(client, create_user, session_factory, monkeypatch):
     owner = await create_user('teacher')
     url = await start(client, owner)

@@ -5,8 +5,9 @@ from fastapi import HTTPException
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 
+from contracts.media_jobs import PresentationPayload
 from core.config import settings
-from helpers.jobs.job_helper import job_response
+from helpers.jobs.response_helper import job_response
 from helpers.presentations.presentation_helper import artifact_available, artifact_path, artifact_result, presentation_key
 from models import File, Job, PresentationArtifact
 from service.file_access_service import get_downloadable_file, require_file_attachment_access
@@ -37,9 +38,9 @@ async def enqueue_conversion(file_id, user, db, *, commit=True):
     await require_file_attachment_access(file, user, db)
     _require_pptx(file)
     statement = insert(Job).values(
-        id=uuid4(), type='presentation.pdf', idempotency_key=_key(file), file_id=file.id, created_by=user.id,
-        payload={'file_id': file.id, 'expected_hash': file.file_hash, 'expected_size': file.file_size,
-                 'converter_version': settings.PRESENTATION_CONVERTER_VERSION},
+        id=uuid4(), idempotency_key=_key(file), file_id=file.id, created_by=user.id,
+        **PresentationPayload(file_id=file.id, expected_hash=file.file_hash, expected_size=file.file_size,
+                 converter_version=settings.PRESENTATION_CONVERTER_VERSION).job_fields(),
         max_attempts=settings.WORKER_MAX_ATTEMPTS,
     ).on_conflict_do_nothing(index_elements=[Job.idempotency_key]).returning(Job)
     job = await db.scalar(statement)

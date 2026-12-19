@@ -1,0 +1,8 @@
+asyncpg==0.30.0
+fastapi==0.119.1
+greenlet==3.2.4
+httpx==0.28.1
+pydantic==2.12.3
+pydantic-settings==2.11.0
+SQLAlchemy==2.0.44
+tzdata==2025.2

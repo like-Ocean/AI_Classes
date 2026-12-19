@@ -11,9 +11,12 @@ from core.config import settings
 from helpers.jobs.job_helper import TaskError
 from helpers.transcriptions.transcription_helper import TranscriptionDocument, transcript_path
 from models import Job, Material, MaterialTranscription, TranscriptionArtifact
-from worker.handlers.transcribe_audio import transcribe_audio
-from worker.queue import PostgresQueue
-from worker.runtime import Worker
+from tests.worker_support import requires_worker, worker_root
+
+if worker_root:
+    from worker.handlers.transcribe_audio import transcribe_audio
+    from worker.queue import PostgresQueue
+    from worker.runtime import Worker
 
 
 def wav_bytes():
@@ -68,6 +71,7 @@ async def material_transcript(factory, course):
         return await db.scalar(select(Material.transcript).where(Material.id == course.material_id))
 
 
+@requires_worker
 async def test_segments_permissions_and_idempotent_application(
     audio, client, session_factory, fake_recognizer, create_user, enroll_student
 ):
@@ -102,6 +106,7 @@ async def test_segments_permissions_and_idempotent_application(
         assert await db.scalar(select(func.count()).select_from(MaterialTranscription)) == 1
 
 
+@requires_worker
 async def test_cached_audio_applies_to_another_material_and_reattach_does_not_duplicate(
     audio, client, session_factory, fake_recognizer, create_course_with_material
 ):
@@ -120,6 +125,7 @@ async def test_cached_audio_applies_to_another_material_and_reattach_does_not_du
     assert len(fake_recognizer) == 1
 
 
+@requires_worker
 async def test_detached_audio_is_not_appended_to_material(
     audio, client, session_factory, fake_recognizer, create_user, enroll_student
 ):
@@ -135,6 +141,7 @@ async def test_detached_audio_is_not_appended_to_material(
     assert (await client.get(f'/api/files/{file_id}/transcription/result', headers=student.headers)).status_code == 403
 
 
+@requires_worker
 async def test_restart_reuses_disk_cache_and_rejects_stale_application(audio, session_factory, fake_recognizer):
     _, course, _, task_id = audio
     old = PostgresQueue(session_factory, 'old-audio')
@@ -155,6 +162,7 @@ async def test_restart_reuses_disk_cache_and_rejects_stale_application(audio, se
     assert await material_transcript(session_factory, course) == draft.document.text
 
 
+@requires_worker
 async def test_manual_edit_survives_first_publication_and_cache_rebuild(
     audio, client, session_factory, fake_recognizer
 ):
@@ -179,6 +187,7 @@ async def test_manual_edit_survives_first_publication_and_cache_rebuild(
 
 
 @pytest.mark.parametrize('code', ['invalid_media', 'transcription_limit', 'model_unavailable'])
+@requires_worker
 async def test_recognition_failure_keeps_source_and_supports_retry(
     code, audio, client, session_factory, monkeypatch
 ):
@@ -198,6 +207,7 @@ async def test_recognition_failure_keeps_source_and_supports_retry(
     assert not list(Path(settings.TRANSCRIPTION_WORK_DIR).glob('transcription-*'))
 
 
+@requires_worker
 async def test_cancelled_recognition_cleans_work_and_keeps_job_retryable(
     audio, session_factory, monkeypatch
 ):
@@ -233,10 +243,11 @@ async def test_invalid_segments_are_rejected(segments):
         TranscriptionDocument(language='ru', duration_seconds=3, segments=segments)
 
 
+@requires_worker
 async def test_real_subprocess_timeout_kills_the_process_group(tmp_path, monkeypatch):
     import os
     import sys
-    from helpers.transcriptions.process_helper import recognize
+    from worker.helpers.transcriptions.process_helper import recognize
     work = tmp_path / 'work'
     work.mkdir()
     binary = tmp_path / 'fake-whisper'
@@ -258,6 +269,7 @@ async def test_real_subprocess_timeout_kills_the_process_group(tmp_path, monkeyp
             pytest.fail('Timed out recognizer left a running child')
 
 
+@requires_worker
 async def test_ready_transcript_can_be_used_for_ai_generation(
     audio, client, session_factory, fake_recognizer, monkeypatch
 ):
@@ -278,6 +290,7 @@ async def test_ready_transcript_can_be_used_for_ai_generation(
     assert calls[0]['material_content'] == 'Python variables. Functions return values.'
 
 
+@requires_worker
 async def test_corrupt_same_size_cache_can_be_rebuilt_without_duplicate_text(
     audio, client, session_factory, fake_recognizer
 ):
@@ -299,6 +312,7 @@ async def test_corrupt_same_size_cache_can_be_rebuilt_without_duplicate_text(
     assert len(fake_recognizer) == 2
 
 
+@requires_worker
 async def test_one_file_finishes_for_multiple_materials_in_one_publication(
     audio, client, session_factory, fake_recognizer, create_course_with_material
 ):
@@ -313,6 +327,7 @@ async def test_one_file_finishes_for_multiple_materials_in_one_publication(
     assert len(fake_recognizer) == 1
 
 
+@requires_worker
 async def test_shared_account_can_only_read_transcript_on_source_domain(client, create_user, session_factory, fake_recognizer):
     teacher = await create_user('teacher')
     admin = await create_user('admin')

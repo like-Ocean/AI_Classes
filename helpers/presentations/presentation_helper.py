@@ -4,14 +4,6 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 
-class PresentationPayload(BaseModel):
-    model_config = ConfigDict(extra='forbid')
-    file_id: StrictInt = Field(gt=0)
-    expected_hash: str = Field(pattern=r'^[a-f0-9]{64}$')
-    expected_size: StrictInt = Field(ge=0)
-    converter_version: str = Field(min_length=1, max_length=64, pattern=r'^[A-Za-z0-9_.-]+$')
-
-
 class PresentationDraft(BaseModel):
     model_config = ConfigDict(extra='forbid', frozen=True)
     id: UUID
@@ -50,7 +42,9 @@ def artifact_available(artifact, root):
 
 
 def artifact_result(artifact):
-    return {'artifact_id': str(artifact.id), 'file_id': artifact.source_file_id,
-            'pdf_url': f'/api/files/{artifact.source_file_id}/presentation/pdf',
-            'page_count': artifact.page_count, 'size_bytes': artifact.size_bytes,
-            'sha256': artifact.sha256, 'converter_version': artifact.converter_version}
+    return {
+        'artifact_id': str(artifact.id), 'file_id': artifact.source_file_id,
+        'pdf_url': f'/api/files/{artifact.source_file_id}/presentation/pdf',
+        'page_count': artifact.page_count, 'size_bytes': artifact.size_bytes,
+        'sha256': artifact.sha256, 'converter_version': artifact.converter_version
+    }

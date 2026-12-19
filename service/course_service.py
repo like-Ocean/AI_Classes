@@ -12,6 +12,7 @@ from models import (
     TestAttempt, HomeworkAssignment, HomeworkSubmission,
 )
 from models.common import RoleType
+from helpers.tests.history_helper import require_no_attempts
 from helpers.general.common_helper import _build_full_name
 from helpers.students.formatters import format_progress_data
 from schemas.common.enums import CourseRoleFilter
@@ -245,6 +246,11 @@ async def delete_course(course_id: int, user: User, db: AsyncSession):
     history = await db.scalar(select(CourseVersion.id).where(CourseVersion.course_id == course_id).limit(1))
     if course.published_number is not None or history is not None:
         raise HTTPException(409, 'Published courses cannot be deleted; publication history must be preserved')
+    modules = select(Module.id).where(Module.course_id == course_id)
+    await require_no_attempts(
+        db, Test.module_id.in_(modules) |
+        Test.material_id.in_(select(Material.id).where(Material.module_id.in_(modules)))
+    )
     await db.delete(course)
     await db.commit()
 

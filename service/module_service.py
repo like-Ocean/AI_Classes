@@ -6,7 +6,8 @@ from sqlalchemy.orm import selectinload
 from starlette import status
 
 from helpers.teacher.test_list_helper import load_module_tests
-from models import User, Module, Material, MaterialFile
+from models import User, Module, Material, MaterialFile, Test
+from helpers.tests.history_helper import require_no_attempts
 from schemas.courses.course import ModuleCreateRequest, ModuleUpdateRequest
 from service.course_service import check_course_access
 
@@ -96,12 +97,18 @@ async def delete_module(course_id: int, module_id: int, user: User, db: AsyncSes
             detail="Module not found in this course"
         )
 
+    await require_no_attempts(
+        db, (Test.module_id == module_id) |
+        Test.material_id.in_(select(Material.id).where(Material.module_id == module_id))
+    )
     await db.delete(module)
     await db.commit()
 
 
-async def get_module_tests(course_id: int, module_id: int, user: User, db: AsyncSession,
-                           page: int = 1, page_size: int = 20):
+async def get_module_tests(
+    course_id: int, module_id: int, user: User, db: AsyncSession,
+    page: int = 1, page_size: int = 20
+):
     await check_course_access(course_id, user, db)
     tests = await load_module_tests(course_id, module_id, db)
     tests_data = []

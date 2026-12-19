@@ -1,10 +1,14 @@
 from uuid import UUID
 from models import File, Job
 from tests.test_resumable_uploads import start
-from worker.queue import PostgresQueue
-from worker.runtime import Worker
+from tests.worker_support import requires_worker, worker_root
+
+if worker_root:
+    from worker.queue import PostgresQueue
+    from worker.runtime import Worker
 
 
+@requires_worker
 async def test_two_domains_courses_files_jobs_and_roles(client, create_user, create_course_with_material, session_factory):
     admin = await create_user('admin')
     teacher = await create_user('teacher')

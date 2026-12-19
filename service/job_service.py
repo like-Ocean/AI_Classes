@@ -1,4 +1,3 @@
-from helpers.tenants.context import require_summary
 import asyncio
 from datetime import timedelta
 from uuid import uuid4
@@ -7,9 +6,11 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 
+from contracts.media_jobs import FileInspectPayload
 from core.config import settings
-from helpers.jobs.job_helper import job_response
+from helpers.jobs.response_helper import job_response
 from helpers.jobs.storage_helper import storage_status
+from helpers.tenants.context import require_summary
 from models import File, Job, JobAttempt, Role, WorkerHeartbeat
 from models.common import RoleType
 from service.file_access_service import get_downloadable_file, require_file_attachment_access
@@ -22,8 +23,8 @@ async def enqueue_file_inspection(file_id, current_teacher, db):
     await require_file_attachment_access(file, current_teacher, db)
     key = f'file.inspect:v1:{file.id}:{file.file_hash}:{file.file_size}'
     statement = insert(Job).values(
-        id=uuid4(), type='file.inspect', idempotency_key=key, file_id=file.id, created_by=current_teacher.id,
-        payload={'file_id': file.id, 'expected_hash': file.file_hash, 'expected_size': file.file_size},
+        id=uuid4(), idempotency_key=key, file_id=file.id, created_by=current_teacher.id,
+        **FileInspectPayload(file_id=file.id, expected_hash=file.file_hash, expected_size=file.file_size).job_fields(),
         max_attempts=settings.WORKER_MAX_ATTEMPTS,
     ).on_conflict_do_nothing(index_elements=[Job.idempotency_key]).returning(Job)
     job = await db.scalar(statement)

@@ -8,8 +8,11 @@ from helpers.transcriptions.subtitle_helper import render_subtitles
 from helpers.transcriptions.transcription_helper import TranscriptionDocument, transcript_path
 from models import Job, JobAttempt, TranscriptionArtifact
 from tests.test_transcriptions import audio as audio, fake_recognizer as fake_recognizer
-from worker.queue import PostgresQueue
-from worker.runtime import Worker
+from tests.worker_support import requires_worker, worker_root
+
+if worker_root:
+    from worker.queue import PostgresQueue
+    from worker.runtime import Worker
 
 
 def document(segments, duration=3601):
@@ -63,6 +66,7 @@ async def test_end_is_clipped_to_audio_duration():
 @pytest.mark.parametrize('subtitle_format,mime,separator', [
     ('srt', 'application/x-subrip', ','), ('vtt', 'text/vtt', '.'),
 ])
+@requires_worker
 async def test_private_export_links_and_downloads_reuse_existing_transcription(
     subtitle_format, mime, separator, audio, fake_recognizer, client, session_factory, create_user, enroll_student
 ):
@@ -104,6 +108,7 @@ async def test_private_export_links_and_downloads_reuse_existing_transcription(
 
 
 @pytest.mark.parametrize('subtitle_format', ['srt', 'vtt'])
+@requires_worker
 async def test_export_checks_cached_content_integrity(subtitle_format, audio, fake_recognizer, client, session_factory):
     teacher, _, file_id, _ = audio
     queue = PostgresQueue(session_factory, 'corrupt-subtitle-test')
@@ -119,9 +124,10 @@ async def test_export_checks_cached_content_integrity(subtitle_format, audio, fa
 
 
 @pytest.mark.parametrize('subtitle_format,expected', [('srt', ''), ('vtt', 'WEBVTT\n\n')])
+@requires_worker
 async def test_silent_audio_returns_valid_empty_export(subtitle_format, expected, audio, client, session_factory):
-    from helpers.transcriptions.storage_helper import persist_transcript
-    from helpers.transcriptions.transcription_helper import TranscriptionPayload
+    from worker.helpers.transcriptions.storage_helper import persist_transcript
+    from contracts.media_jobs import TranscriptionPayload
     teacher, _, file_id, _ = audio
 
     async def silent(data, factory, config):

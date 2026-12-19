@@ -193,3 +193,4 @@ upload_staging/
 /benchmark_results/
 /LOCAL_TESTING.md
 /.local_testing/
+/.env.worker

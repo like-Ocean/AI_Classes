@@ -12,11 +12,14 @@ from sqlalchemy import func, select, update
 from core.config import settings
 from helpers.jobs.job_helper import TaskError
 from helpers.presentations.presentation_helper import artifact_path
-from helpers.presentations.validation_helper import validate_pptx
+from tests.worker_support import requires_worker, worker_root
+
+if worker_root:
+    from worker.helpers.presentations.validation_helper import validate_pptx
+    from worker.handlers.presentation_pdf import convert_presentation
+    from worker.queue import PostgresQueue
+    from worker.runtime import Worker
 from models import Job, PresentationArtifact
-from worker.handlers.presentation_pdf import convert_presentation
-from worker.queue import PostgresQueue
-from worker.runtime import Worker
 
 
 def slides_bytes(count=2):
@@ -64,6 +67,7 @@ def fake_converter(monkeypatch):
     return calls
 
 
+@requires_worker
 async def test_cached_conversion_permissions_range_and_detachment(
     presentation, client, session_factory, fake_converter, create_user, enroll_student
 ):
@@ -98,6 +102,7 @@ async def test_cached_conversion_permissions_range_and_detachment(
     assert (await client.get(url + '/pdf', headers=student.headers)).status_code == 403
 
 
+@requires_worker
 async def test_cache_survives_render_before_commit_and_rejects_stale_publication(
     presentation, client, session_factory, fake_converter
 ):
@@ -126,6 +131,7 @@ async def test_cache_survives_render_before_commit_and_rejects_stale_publication
         assert artifact.id == draft.id
 
 
+@requires_worker
 async def test_missing_cache_can_be_rebuilt(presentation, client, session_factory, fake_converter):
     teacher, _, file_id, _ = presentation
     queue = PostgresQueue(session_factory, 'cache-test')
@@ -142,6 +148,7 @@ async def test_missing_cache_can_be_rebuilt(presentation, client, session_factor
 
 
 @pytest.mark.parametrize('code', ['converter_unavailable', 'invalid_pdf', 'unsupported_presentation'])
+@requires_worker
 async def test_conversion_failure_keeps_source_available(
     code, presentation, client, session_factory, monkeypatch
 ):
@@ -163,6 +170,7 @@ async def test_conversion_failure_keeps_source_available(
 
 
 @pytest.mark.parametrize('mode', ['invalid', 'external', 'macro', 'too_many', 'traversal'])
+@requires_worker
 async def test_invalid_or_active_presentations_are_rejected(mode, tmp_path):
     path = tmp_path / 'test.pptx'
     data = slides_bytes()
@@ -182,8 +190,9 @@ async def test_invalid_or_active_presentations_are_rejected(mode, tmp_path):
         validate_pptx(path, 1 if mode == 'too_many' else 500)
 
 
+@requires_worker
 async def test_converter_timeout_kills_process_and_cleans_workdir(tmp_path):
-    from helpers.presentations.converter_helper import run_converter
+    from worker.helpers.presentations.converter_helper import run_converter
     work = tmp_path / 'work'
     work.mkdir()
     binary = tmp_path / 'converter'
@@ -206,6 +215,7 @@ async def test_converter_timeout_kills_process_and_cleans_workdir(tmp_path):
             pytest.fail(f'Converter child {pid} was not reaped')
 
 
+@requires_worker
 async def test_pdf_cors_exposes_range_headers(presentation, client, session_factory, fake_converter):
     teacher, _, file_id, _ = presentation
     queue = PostgresQueue(session_factory, 'cors-test')
@@ -217,6 +227,7 @@ async def test_pdf_cors_exposes_range_headers(presentation, client, session_fact
     assert 'accept-ranges' in exposed and 'content-range' in exposed
 
 
+@requires_worker
 async def test_invalid_converter_output_is_not_published(presentation, client, session_factory, monkeypatch):
     teacher, _, file_id, _ = presentation
 
@@ -234,6 +245,7 @@ async def test_invalid_converter_output_is_not_published(presentation, client, s
         assert await db.scalar(select(func.count()).select_from(PresentationArtifact)) == 0
 
 
+@requires_worker
 async def test_cancelled_conversion_cleans_work_and_remains_retryable(
     presentation, client, session_factory, monkeypatch
 ):
@@ -258,6 +270,7 @@ async def test_cancelled_conversion_cleans_work_and_remains_retryable(
         assert await db.scalar(select(func.count()).select_from(PresentationArtifact)) == 0
 
 
+@requires_worker
 async def test_ordinary_hyperlinks_do_not_block_conversion(tmp_path):
     presentation = Presentation()
     slide = presentation.slides.add_slide(presentation.slide_layouts[5])

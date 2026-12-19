@@ -4,14 +4,17 @@ from uuid import UUID
 
 import pytest
 from sqlalchemy import select, update
-from AI.ai_service import AIService
 from core.config import settings
 from models import Plan, Subscription
 from tests.test_resumable_uploads import TUS, metadata, start
 from tests.test_transcriptions import audio, fake_recognizer
 from tests.test_lecture_summaries import ready_audio, summary_config, note
-from worker.queue import PostgresQueue
-from worker.runtime import Worker
+from tests.worker_support import requires_worker, worker_root
+
+if worker_root:
+    from worker.AI.ai_service import AIService
+    from worker.queue import PostgresQueue
+    from worker.runtime import Worker
 
 
 async def subscription(client, admin, tenant=1):
@@ -163,6 +166,7 @@ async def test_different_organizations_have_independent_usage(client, create_use
     assert (await client.get('/api/admin/tenants/1/subscription', headers=other)).status_code == 403
 
 
+@requires_worker
 async def test_running_summary_finishes_after_suspension(ready_audio, client, create_user, session_factory, monkeypatch):
     teacher, _, file_id, _ = ready_audio
     admin = await create_user('admin')

@@ -1,0 +1,24 @@
+services:
+  worker:
+    extends:
+      file: ../media-worker/docker-compose.yml
+      service: worker
+    build:
+      context: ../media-worker
+    volumes: !override
+      - ./uploads:/root/uploads
+      - ./upload_staging:/root/upload_staging
+      - ./processed:/root/processed
+      - ./worker_models:/models
+    container_name: ai_classes_worker
+    env_file: !override
+      - ${WORKER_ENV_FILE:-.env}
+    environment:
+      DB_HOST: db
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - internal

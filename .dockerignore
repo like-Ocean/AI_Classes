@@ -1,6 +1,8 @@
 .git
 .gitignore
 README_DEV.md
+LOCAL_TESTING.md
+.local_testing
 .env
 .env.*
 .venv

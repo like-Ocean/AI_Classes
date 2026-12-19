@@ -1,8 +1,7 @@
-from dataclasses import dataclass
-from uuid import UUID
-from schemas.jobs.jobs import JobResponse
-
 ERROR_MESSAGES = {
+    'invalid_document': 'Document is invalid or cannot be parsed',
+    'document_limit': 'Document exceeds extraction limits',
+    'document_empty': 'No readable text was found',
     'storage_configuration': 'Storage cleanup requires distinct non-overlapping directories that do not contain the application root',
     'worker_lost': 'Worker lease expired; execution was interrupted',
     'worker_shutdown': 'Worker stopped before completing the task',
@@ -39,34 +38,8 @@ ERROR_MESSAGES = {
 }
 
 
-@dataclass(frozen=True)
-class ClaimedJob:
-    id: UUID
-    type: str
-    payload: dict
-    number: int
-    token: UUID
-
-
 class TaskError(Exception):
     def __init__(self, code='handler_error', *, permanent=False):
         self.code = code if code in ERROR_MESSAGES else 'handler_error'
         self.permanent = permanent
         super().__init__(ERROR_MESSAGES[self.code])
-
-
-class LeaseLost(Exception):
-    pass
-
-
-def retry_delay(attempts, base_seconds):
-    return min(base_seconds * 2 ** min(max(attempts - 1, 0), 16), 300)
-
-
-def job_response(job):
-    return JobResponse(
-        task_id=job.id, type=job.type, file_id=job.file_id, status=job.status,
-        attempts=job.attempts, max_attempts=job.max_attempts, result=job.result,
-        error_code=job.error_code, error=job.error, created_at=job.created_at,
-        available_at=job.available_at, started_at=job.started_at, finished_at=job.finished_at,
-    )
