@@ -32,7 +32,14 @@ async def set_theme(course_id: int, data: CourseThemeUpdate, user: User, db: Asy
         file = await db.scalar(select(File).where(File.id == data.logo_file_id).with_for_update())
         if file is None:
             raise HTTPException(404, "Logo file not found")
-        await require_file_attachment_access(file, user, db)
+        # Keep the existing association stable until the palette update commits.
+        current_logo = await db.scalar(
+            select(CourseTheme.logo_file_id)
+            .where(CourseTheme.course_id == course_id, CourseTheme.logo_file_id == file.id)
+            .with_for_update()
+        )
+        if current_logo is None:
+            await require_file_attachment_access(file, user, db)
         media_type = await asyncio.to_thread(verify_logo, file.file_path)
     values = dict(course_id=course_id, schema_version=data.schema_version,
                   palette=data.palette.model_dump(), logo_file_id=data.logo_file_id,

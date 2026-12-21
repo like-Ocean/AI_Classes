@@ -160,6 +160,30 @@ async def test_invalid_logo_rejected(content, client, create_user, create_course
     assert saved.status_code == 422, saved.text
 
 
+async def test_editor_can_keep_only_the_current_course_logo(
+    client, db_session, create_user, create_course_with_material
+):
+    owner, course, url = await setup_course(create_user, create_course_with_material)
+    editor = await create_user('teacher')
+    db_session.add(CourseEditor(course_id=course.course_id, user_id=editor.id, granted_by=owner.id))
+    await db_session.commit()
+    logo = await upload(client, owner, png_bytes())
+    payload = {'palette': PALETTE, 'logo_file_id': logo}
+    assert (await client.put(url, json=payload, headers=owner.headers)).status_code == 200
+
+    payload['palette'] = DARK
+    saved = await client.put(url, json=payload, headers=editor.headers)
+    assert saved.status_code == 200, saved.text
+    assert saved.json()['palette'] == DARK
+    assert saved.json()['logo_file_id'] == logo
+
+    other = await create_course_with_material(editor)
+    other_url = f'/api/courses/{other.course_id}/theme'
+    assert (await client.put(other_url, json=payload, headers=editor.headers)).status_code == 403
+    assert (await client.delete(url, headers=owner.headers)).status_code == 200
+    assert (await client.put(url, json=payload, headers=editor.headers)).status_code == 403
+
+
 async def test_foreign_logo_cannot_be_published(client, create_user, create_course_with_material):
     teacher, _, url = await setup_course(create_user, create_course_with_material)
     other = await create_user('teacher')
