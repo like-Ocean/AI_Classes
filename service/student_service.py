@@ -1,3 +1,4 @@
+from helpers.analytics.activity import record_visit
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_, or_, func
 from sqlalchemy.orm import selectinload
@@ -449,6 +450,7 @@ async def get_material_detail(
         )
     )
     progress = progress_result.scalar_one_or_none()
+    await record_visit(db, user.id, material.id)
     return {
         "id": material.id,
         "module": {

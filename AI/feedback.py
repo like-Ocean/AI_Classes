@@ -1,3 +1,4 @@
+from helpers.analytics.activity import record_generation
 import logging
 from core.event_log import event
 from typing import Dict, Any
@@ -42,6 +43,8 @@ async def generate_feedback_for_attempt(test_attempt: TestAttempt, db: AsyncSess
     except Exception as e:
         event('ai.feedback_fallback', level=logging.WARNING, error=e)
         feedback_text = _create_fallback_feedback(analysis)
+    else:
+        record_generation(db, 'feedback')
 
     feedback = TestAttemptFeedback(
         test_attempt_id=attempt.id,

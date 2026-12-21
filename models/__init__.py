@@ -27,7 +27,10 @@ from .jobs import Job, JobAttempt, WorkerHeartbeat
 
 from .notifications import Notification, NotificationSetting
 
+from .analytics import AIGeneration, MaterialVisit
+
 __all__ = [
+    "AIGeneration", "MaterialVisit",
     "Notification", "NotificationSetting",
     "Domain", "Membership", "Plan", "Subscription", "Tenant",
     "UploadSession",

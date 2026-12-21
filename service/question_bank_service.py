@@ -1,3 +1,4 @@
+from helpers.analytics.activity import record_generation
 from fastapi import HTTPException
 from sqlalchemy import select, text
 
@@ -50,19 +51,23 @@ async def generate(course_id, data, user, db):
     await db.commit()
     for _ in range(AI_GENERATION_ATTEMPTS):
         try:
-            raw = await ai_service.generate_test(material_content=source, num_questions=data.num_questions,
-                                                 question_types=data.question_types)
+            raw = await ai_service.generate_test(
+                material_content=source, num_questions=data.num_questions,
+                question_types=data.question_types
+            )
             valid = validate_test(raw, data.num_questions, data.question_types)
-            questions = [BankInput(category=data.category, difficulty=data.difficulty, **q)
-                         for q in valid['questions']]
+            questions = [
+                BankInput(category=data.category, difficulty=data.difficulty, **q)
+                for q in valid['questions']
+            ]
             break
         except Exception:
             continue
     else:
         raise HTTPException(502, 'Не удалось сгенерировать вопросы')
-    # Recheck permissions and revision after the external request.
     await draft_material(course_id, data, user, db)
     items = [assign(BankQuestion(course_id=course_id, generated_by_nn=True), q) for q in questions]
+    record_generation(db, 'bank')
     db.add_all(items)
     await db.commit()
     return [serialize(row) for row in items]

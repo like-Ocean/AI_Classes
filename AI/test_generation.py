@@ -1,3 +1,4 @@
+from helpers.analytics.activity import record_generation
 from AI import ai_service
 from AI.response_schemas import validate_test
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -154,6 +155,7 @@ async def generate_test_with_ai(
             )
             db.add(option)
 
+    record_generation(db, 'test')
     await db.commit()
     await db.refresh(test)
 

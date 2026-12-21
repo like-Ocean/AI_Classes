@@ -1,3 +1,4 @@
+from helpers.analytics.activity import record_generation
 from pathlib import Path
 from helpers.documents.document_helper import EXTENSIONS
 from service.document_service import enqueue_document
@@ -56,8 +57,10 @@ async def begin(course_id, user, db):
         content = await snapshot(course, db)
         if not course.versioned:
             await writable(db)
-            version = CourseVersion(course_id=course.id, number=1, content=content,
-                                    message='Adopt existing course', tenant_id=course.tenant_id)
+            version = CourseVersion(
+                course_id=course.id, number=1, content=content,
+                message='Adopt existing course', tenant_id=course.tenant_id
+            )
             db.add(version)
             await db.flush()
             files = await validate_snapshot(course, CourseSnapshot.model_validate(content), user, db)
@@ -80,8 +83,10 @@ async def save(course_id, data, user, db):
         raise HTTPException(413, 'Course snapshot exceeds 4 MiB')
     await theme_entitlement(course, data.content, db)
     files = await validate_snapshot(course, data.content, user, db)
-    attachments = {fid for module in data.content.modules for material in module.materials
-                   for fid in material.file_ids}
+    attachments = {
+        fid for module in data.content.modules for material in module.materials
+        for fid in material.file_ids
+    }
     if attachments:
         previous = set(await db.scalars(select(CourseDraftFile.file_id).where(CourseDraftFile.course_id == course.id)))
         for file in await db.scalars(select(File).where(File.id.in_(attachments - previous)).order_by(File.id)):
@@ -206,6 +211,7 @@ async def generate_test(course_id, data, user, db):
     material.tests.append(TestSettings(title=generated['title'], num_questions=data.num_questions,
         time_limit_seconds=data.time_limit_minutes * 60, pass_threshold=data.pass_threshold,
         status='draft', generated_by_nn=True, questions=questions))
+    record_generation(db, 'test')
     return await save(course_id, DraftSave(expected_revision=data.expected_revision, content=content), user, db)
 
 

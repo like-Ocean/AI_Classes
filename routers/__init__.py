@@ -1,3 +1,4 @@
+from .analytics.dashboard_route import router as dashboard_router
 from .question_bank.bank_route import router as bank_router
 from .subscriptions.subscription_route import router as subscriptions_router
 from .course_versions.version_route import router as course_versions_router
@@ -23,6 +24,7 @@ from .jobs import jobs_route
 from .notifications.notifications_route import router as notifications_router
 
 routes = [
+    dashboard_router,
     notifications_router,
     bank_router,
     subscriptions_router,
