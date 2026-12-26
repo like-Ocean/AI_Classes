@@ -208,7 +208,7 @@ async def get_material_detail_for_teacher(
             {"id": mf.id, "file_id": mf.file_id, "file": mf.file}
             for mf in material.material_files
         ],
-        "has_homework": len(material.homework_assignments),
+        "has_homework": bool(material.homework_assignments),
         "has_tests": len(material.tests) > 0,
         "tests": [
             {
