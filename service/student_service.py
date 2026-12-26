@@ -359,7 +359,7 @@ async def get_module_with_progress(
             "is_locked": False,
             "lock_reason": None,
             "has_tests": len(material.tests) > 0,
-            "has_homework": len(material.homework_assignments),
+            "has_homework": bool(material.homework_assignments),
         }
         materials_data.append(material_dict)
 
@@ -470,7 +470,7 @@ async def get_material_detail(
             for mf in material.material_files
         ],
         "has_tests": len(material.tests) > 0,
-        "has_homework": len(material.homework_assignments),
+        "has_homework": bool(material.homework_assignments),
         "tests": [
             {
                 "id": test.id,
