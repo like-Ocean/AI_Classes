@@ -2,12 +2,13 @@ import asyncio
 from datetime import timedelta
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from core import email_service
 from core.time_utils import utcnow
 from helpers.notifications.delivery import process_tenant
-from models import (HomeworkAssignment, HomeworkSubmission, Notification,
+from helpers.notifications.posts import enqueue_post
+from models import (CourseEditor, CourseEnrollment, Post, HomeworkAssignment, HomeworkSubmission, Notification,
                     Test as Quiz, TestAttempt as Attempt)
 from tests.test_comments import _enrolled_student_and_course
 from tests.test_journal import journal
@@ -226,3 +227,64 @@ async def test_notification_rolls_back_with_source(client, group, session_factor
         assert await db.scalar(select(Notification.id).where(Notification.kind == 'test'))
         await db.rollback()
     assert not await items(client, student, kind='test')
+
+
+async def test_course_post_recipients_and_revocation(client, group, create_user, session_factory, monkeypatch):
+    teacher, student, course = group
+    outsider = await create_user('student')
+    editor = await create_user('teacher')
+    for user in (editor, student):
+        assert (await client.put(ROOT + '/settings/new_post', headers=user.headers,
+                                 json=dict(email=True, in_app=True))).is_success
+    async with session_factory.begin() as db:
+        db.add(CourseEditor(user_id=editor.id, course_id=course.course_id))
+    result = await client.post('/api/posts/', headers=teacher.headers, json=dict(
+        title='Update', body='Details', audience='course', course_id=course.course_id))
+    assert result.status_code == 201, result.text
+    post_id = result.json()['id']
+    async with session_factory(info={'tenant_id': 1}) as db, db.begin():
+        await enqueue_post(db, await db.get(Post, post_id))
+    assert (await client.patch(f'/api/posts/{post_id}', headers=teacher.headers,
+                               json={'title': 'Edited'})).is_success
+    for user in (student, editor):
+        notice, = await items(client, user, kind='new_post')
+        assert notice['link'] == f'/feed/{post_id}'
+        assert notice['entity_id'] == post_id and notice['course_id'] == course.course_id
+    for user in (teacher, outsider):
+        assert not await items(client, user, kind='new_post')
+    async with session_factory.begin() as db:
+        await db.execute(delete(CourseEnrollment).where(CourseEnrollment.user_id == student.id))
+    calls = []
+    monkeypatch.setattr(email_service, '_smtp_is_configured', lambda: True)
+    monkeypatch.setattr(email_service, '_send_email_sync',
+                        lambda address, *args, **kwargs: calls.append(address))
+    await process_tenant(1, session_factory)
+    assert calls == [editor.email]
+    assert not await items(client, student, kind='new_post')
+    assert (await client.get(ROOT + '/unread-count', headers=student.headers)).json()['unread'] == 1
+
+
+async def test_global_post_tenant_and_channels(client, create_user):
+    admin = await create_user('admin')
+    student = await create_user('student')
+    muted = await create_user('teacher')
+    url = ROOT + '/settings/new_post'
+    assert (await client.put(url, headers=muted.headers, json=dict(email=False, in_app=False))).is_success
+    other = (await client.post('/api/admin/tenants', headers=admin.headers,
+                               json=dict(hostname='school.example', name='Школа'))).json()
+    assert (await client.put(f"/api/admin/tenants/{other['id']}/members/{student.id}",
+                             headers=admin.headers, json={'role': 'student'})).is_success
+    foreign = {**admin.headers, 'Host': 'school.example'}
+    payload = dict(title='Update', body='Details', audience='global')
+    assert (await client.post('/api/posts/', headers=foreign, json=payload)).status_code == 201
+    school = await client.get(ROOT, headers={**student.headers, 'Host': 'school.example'})
+    assert len(school.json()['items']) == 1
+    assert not await items(client, student, kind='new_post')
+    result = await client.post('/api/posts/', headers=admin.headers, json=payload)
+    notice, = await items(client, student, kind='new_post')
+    assert notice['course_id'] is None and notice['course_title'] is None
+    assert notice['link'] == f"/feed/{result.json()['id']}"
+    assert not await items(client, muted, kind='new_post')
+    assert not await items(client, admin, kind='new_post')
+    assert (await client.delete(f"/api/posts/{result.json()['id']}", headers=admin.headers)).is_success
+    assert not await items(client, student, kind='new_post')

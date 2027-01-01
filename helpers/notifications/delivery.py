@@ -9,6 +9,7 @@ from core.database import AsyncSessionLocal
 from core.event_log import event
 from core.time_utils import utcnow
 from helpers.notifications.messages import MESSAGES
+from helpers.notifications.posts import visible_post
 from models import Membership, Notification, NotificationSetting, Tenant, User
 
 
@@ -78,6 +79,9 @@ async def deliver_one(db):
     key = (notice.tenant_id, notice.user_id)
     setting = await db.get(NotificationSetting, (*key, notice.kind))
     if not setting or not setting.email or not await db.get(Membership, key):
+        return True
+    if notice.kind == 'new_post' and not await db.scalar(
+            select(Notification.id).where(Notification.id == notice.id, visible_post())):
         return True
     if notice.kind in ('session_reminder', 'test_deadline', 'homework_deadline'):
         if not await db.scalar(STILL_DUE, dict(recipient=notice.user_id, course=notice.course_id,

@@ -11,7 +11,7 @@ class Notification(Base):
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     tenant_id: Mapped[int] = mapped_column(ForeignKey('tenants.id'))
     user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'))
-    course_id: Mapped[int] = mapped_column(ForeignKey('courses.id', ondelete='CASCADE'))
+    course_id: Mapped[int | None] = mapped_column(ForeignKey('courses.id', ondelete='CASCADE'))
     kind: Mapped[str] = mapped_column(Text)
     entity_id: Mapped[int]
     event_key: Mapped[str] = mapped_column(Text)

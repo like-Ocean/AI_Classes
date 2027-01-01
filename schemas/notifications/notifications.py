@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict, StrictBool
 
 
 class Kind(StrEnum):
+    new_post = 'new_post'
     enrolled = 'enrolled'
     rejected = 'rejected'
     material = 'material'
@@ -33,8 +34,9 @@ class Notice(BaseModel):
     id: int
     kind: Kind
     message: str
-    course_id: int
-    course_title: str
+    course_id: int | None
+    course_title: str | None
+    link: str | None = None
     entity_id: int
     created_at: datetime
     read_at: datetime | None
