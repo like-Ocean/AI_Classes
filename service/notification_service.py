@@ -1,17 +1,19 @@
 from datetime import datetime, timezone
 
 from fastapi import HTTPException
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from helpers.notifications.messages import MESSAGES
+from helpers.notifications.posts import visible_post
 from models import Course, Notification, NotificationSetting
 from schemas.notifications.notifications import Channels, Kind
 
 
 def audience(db, user):
     return (Notification.tenant_id == db.info['tenant_id'],
-            Notification.user_id == user.id, Notification.in_app.is_(True))
+            Notification.user_id == user.id, Notification.in_app.is_(True),
+            or_(Notification.kind != 'new_post', visible_post()))
 
 
 async def unread(db, user):
@@ -26,8 +28,8 @@ def reminder_time(notice):
 
 
 async def inbox(db, user, before_id, limit, only_unread, kind):
-    query = select(Notification, Course.title).join(Course, Course.id == Notification.course_id).where(
-        *audience(db, user), Course.tenant_id == db.info['tenant_id'])
+    query = select(Notification, Course.title).outerjoin(Course, Course.id == Notification.course_id).where(
+        *audience(db, user), or_(Notification.course_id.is_(None), Course.tenant_id == db.info['tenant_id']))
     if before_id:
         query = query.where(Notification.id < before_id)
     if only_unread:
@@ -36,7 +38,8 @@ async def inbox(db, user, before_id, limit, only_unread, kind):
         query = query.where(Notification.kind == kind)
     rows = (await db.execute(query.order_by(Notification.id.desc()).limit(limit + 1))).all()
     items = [dict(id=n.id, kind=n.kind, message=MESSAGES[n.kind], course_id=n.course_id,
-                  course_title=title, entity_id=n.entity_id, due_at=reminder_time(n), created_at=n.created_at, read_at=n.read_at)
+                  course_title=title, link=f'/feed/{n.entity_id}' if n.kind == 'new_post' else None,
+                  entity_id=n.entity_id, due_at=reminder_time(n), created_at=n.created_at, read_at=n.read_at)
              for n, title in rows[:limit]]
     return dict(items=items, unread=await unread(db, user),
                 next_before_id=items[-1]['id'] if len(rows) > limit else None)

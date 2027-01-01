@@ -4,6 +4,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select, func, or_, asc, desc
 from sqlalchemy.ext.asyncio import AsyncSession
 from core.time_utils import utcnow
+from helpers.notifications.posts import enqueue_post
 from helpers.posts.posts_helper import (
     get_role_name, is_course_staff, accessible_post_filter,
     escape_like, to_response, get_author, load_post_for_manage,
@@ -55,6 +56,8 @@ async def create_post(user: User, data: PostCreateRequest, db: AsyncSession) -> 
         author_id=user.id,
     )
     db.add(post)
+    await db.flush()
+    await enqueue_post(db, post)
     await db.commit()
     await db.refresh(post)
 
